@@ -1,10 +1,10 @@
-import { getGoogleToken, cors } from '../_utils.js';
+const utils = require('../_utils');
 
-export default async function handler(req, res) {
-  cors(res);
+module.exports = async function(req, res) {
+  utils.cors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
-    const token = await getGoogleToken();
+    const token = await utils.getGoogleToken();
     const days = parseInt(req.query.days || '7');
     const now = new Date();
     const timeMin = now.toISOString();

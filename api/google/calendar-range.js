@@ -1,10 +1,10 @@
-import { getGoogleToken, cors } from '../_utils.js';
+const utils = require('../_utils');
 
-export default async function handler(req, res) {
-  cors(res);
+module.exports = async function(req, res) {
+  utils.cors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
-    const token = await getGoogleToken();
+    const token = await utils.getGoogleToken();
     const start = req.query.start || new Date().toISOString().slice(0, 10);
     const end = req.query.end || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${start}T00:00:00Z&timeMax=${end}T23:59:59Z&maxResults=50&singleEvents=true&orderBy=startTime`,

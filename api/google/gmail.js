@@ -1,10 +1,10 @@
-import { getGoogleToken, cors } from '../_utils.js';
+const utils = require('../_utils');
 
-export default async function handler(req, res) {
-  cors(res);
+module.exports = async function(req, res) {
+  utils.cors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
-    const token = await getGoogleToken();
+    const token = await utils.getGoogleToken();
     const max = parseInt(req.query.max_results || '10');
     const q = req.query.query || 'is:inbox';
     const lr = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(q)}&maxResults=${max}`,

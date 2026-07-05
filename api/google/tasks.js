@@ -1,10 +1,10 @@
-import { getGoogleToken, cors } from '../_utils.js';
+const utils = require('../_utils');
 
-export default async function handler(req, res) {
-  cors(res);
+module.exports = async function(req, res) {
+  utils.cors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
-    const token = await getGoogleToken();
+    const token = await utils.getGoogleToken();
     const lr = await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=20',
       { headers: { Authorization: `Bearer ${token}` } });
     const ld = await lr.json();

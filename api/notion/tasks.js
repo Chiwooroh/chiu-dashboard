@@ -1,7 +1,7 @@
-import { notionQuery, DB_IDS, cors, nTxt, nSel, nDate } from '../_utils.js';
+const utils = require('../_utils');
 
-export default async function handler(req, res) {
-  cors(res);
+module.exports = async function(req, res) {
+  utils.cors(res);
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
     const st = req.query.status, cat = req.query.category;
@@ -9,10 +9,10 @@ export default async function handler(req, res) {
     if (st) conds.push({ property: 'Status', select: { equals: st } });
     if (cat) conds.push({ property: 'Category', select: { equals: cat } });
     const filter = conds.length === 1 ? conds[0] : conds.length > 1 ? { and: conds } : null;
-    const results = await notionQuery(DB_IDS.tasks, filter);
+    const results = await utils.notionQuery(utils.DB_IDS.tasks, filter);
     const tasks = results.map(r => { const p = r.properties; return {
-      id: r.id, title: nTxt(p,'Name'), status: nSel(p,'Status'), priority: nSel(p,'Priority'),
-      category: nSel(p,'Category'), assignee: nTxt(p,'Assignee'), due_date: nDate(p,'DueDate'),
+      id: r.id, title: utils.nTxt(p,'Name'), status: utils.nSel(p,'Status'), priority: utils.nSel(p,'Priority'),
+      category: utils.nSel(p,'Category'), assignee: utils.nTxt(p,'Assignee'), due_date: utils.nDate(p,'DueDate'),
     }; });
     res.json({ tasks, count: tasks.length, source: 'notion' });
   } catch (e) { res.json({ tasks: [], error: e.message }); }
