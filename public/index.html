@@ -558,6 +558,14 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
         <div class="empty-state">Loading...</div>
       </div>
     </div>
+
+    <!-- Today's Routine (DailyPlan) -->
+    <div class="widget cat-personal" style="grid-column:span 2">
+      <div class="widget-title"><span class="icon">&#127939;</span> Today's Routine</div>
+      <div class="widget-body" id="widgetRoutine">
+        <div class="empty-state">Loading...</div>
+      </div>
+    </div>
   </div>
 </div></div>
 
@@ -897,13 +905,14 @@ async function loadOverview(){
   var todayStr = new Date().toISOString().slice(0,10);
   var tmrStr = getTomorrowStr();
 
-  var [gcalTodayR, gcalTmrR, gtasksR, gmailR, gmailUnreadR, doneR] = await Promise.all([
+  var [gcalTodayR, gcalTmrR, gtasksR, gmailR, gmailUnreadR, doneR, dailyPlanR] = await Promise.all([
     fetchJSON('/api/google/calendar?days=1'),
     fetchJSON('/api/google/calendar-range?start='+tmrStr+'&end='+tmrStr),
     fetchJSON('/api/google/tasks'),
     fetchJSON('/api/google/gmail?max_results=5'),
     fetchJSON('/api/google/gmail-unread'),
-    fetchJSON('/api/tasks?status=done')
+    fetchJSON('/api/tasks?status=done'),
+    fetchJSON('/api/notion/daily-plan?date='+todayStr)
   ]);
 
   // Today's schedule (Google Calendar)
@@ -1037,6 +1046,38 @@ async function loadOverview(){
     }).join('')+'</ul>';
   } else {
     tmrEl.innerHTML = '<div class="empty-state">No plans for tomorrow</div>';
+  }
+
+  // Daily Routine Focus (from DailyPlan DB)
+  var routineEl = document.getElementById('widgetRoutine');
+  var dailyPlan = dailyPlanR && dailyPlanR.plan;
+  if(dailyPlan){
+    var routineHtml = '';
+    if(dailyPlan.focus && dailyPlan.focus.length > 0){
+      routineHtml += '<ul class="widget-list">';
+      dailyPlan.focus.forEach(function(f){
+        routineHtml += '<li><span class="cat-dot" style="background:var(--navy-soft)"></span><span class="title">'+esc(f)+'</span></li>';
+      });
+      routineHtml += '</ul>';
+    }
+    if(dailyPlan.schedule && dailyPlan.schedule.length > 0){
+      var now = new Date();
+      var nowMin = now.getHours()*60+now.getMinutes();
+      var upcoming = dailyPlan.schedule.filter(function(s){
+        return s.time_start && parseTimeToMin(s.time_start) >= nowMin - 30;
+      }).slice(0,4);
+      if(upcoming.length > 0){
+        routineHtml += '<ul class="widget-list" style="margin-top:.5rem;border-top:1px solid var(--line);padding-top:.5rem">';
+        upcoming.forEach(function(s){
+          var isCurrent = nowMin >= parseTimeToMin(s.time_start) && nowMin < parseTimeToMin(s.time_end||s.time_start);
+          routineHtml += '<li class="'+(isCurrent?'current-highlight':'')+'"><span class="time">'+esc(s.time_start)+'</span><span class="title">'+esc(s.title)+'</span></li>';
+        });
+        routineHtml += '</ul>';
+      }
+    }
+    routineEl.innerHTML = routineHtml || '<div class="empty-state">No routine data</div>';
+  } else {
+    routineEl.innerHTML = '<div class="empty-state">No routine set for today</div>';
   }
 
 }
