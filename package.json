@@ -1,7 +1,9 @@
 {
-  "name": "chiu-dashboard",
-  "version": "1.0.0",
+  "name": "chiu-research-desk",
+  "version": "2.0.0",
   "private": true,
+  "description": "Projects, papers, collaborators and schedule dashboard backed by Notion and Google Calendar",
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "vercel dev"
   }
