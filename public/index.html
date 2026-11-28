@@ -485,16 +485,179 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
   <a class="brand" href="/">Chiu R&D</a>
   <div class="nav-tabs">
     <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
-    <button class="tab-btn" data-tab="agents" onclick="switchTab('agents')">Agents</button>
     <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')">Calendar</button>
     <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">Tasks</button>
     <button class="tab-btn" data-tab="projects" onclick="switchTab('projects')">Projects</button>
     <button class="tab-btn" data-tab="papers" onclick="switchTab('papers')">Papers</button>
+    <button class="tab-btn" data-tab="habits" onclick="switchTab('habits')">Habits</button>
     <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">Planner</button>
   </div>
   <span class="sp"></span>
   <button class="theme-btn" id="themeBtn"></button>
 </div></nav>
+
+<!-- ═══ Quick Add bar (global) ═══ -->
+<div class="quickadd-wrap"><div class="wrap">
+  <div class="quickadd">
+    <span class="qa-plus">+</span>
+    <input id="quickAddInput" type="text" autocomplete="off" spellcheck="false"
+      placeholder="할 일 추가…  @리스트  #태그  !우선순위  내일 15시  매주" />
+    <span class="qa-hint">Enter</span>
+  </div>
+  <div class="qa-preview" id="qaPreview"></div>
+</div></div>
+
+<style id="tt-style">
+.quickadd-wrap{border-bottom:1px solid var(--line);background:var(--surface)}
+.quickadd-wrap .wrap{padding:.55rem 0}
+.quickadd{display:flex;align-items:center;gap:.6rem;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.5rem .8rem}
+.quickadd:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px color-mix(in oklch,var(--navy) 14%,transparent)}
+.qa-plus{color:var(--navy);font-size:1.15rem;font-weight:700;line-height:1}
+.quickadd input{flex:1;border:none;background:none;outline:none;color:var(--ink);font-family:var(--f-body);font-size:.9rem}
+.quickadd input::placeholder{color:var(--ink-muted)}
+.qa-hint{font-size:.62rem;color:var(--ink-muted);border:1px solid var(--line);border-radius:5px;padding:.1rem .35rem;font-family:var(--f-mono)}
+.qa-preview{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem;min-height:0}
+.qa-preview:empty{display:none}
+.qa-chip{font-size:.68rem;font-weight:600;padding:.12rem .5rem;border-radius:999px;background:var(--surface-2);color:var(--ink-soft);border:1px solid var(--line)}
+/* tags */
+.tt-tag{display:inline-flex;align-items:center;font-size:.66rem;font-weight:600;padding:.1rem .5rem;border-radius:999px;line-height:1.5}
+.tt-tag.t-red{background:color-mix(in oklch,var(--danger) 15%,var(--surface));color:var(--danger)}
+.tt-tag.t-blue{background:color-mix(in oklch,var(--cat-research) 15%,var(--surface));color:var(--cat-research)}
+.tt-tag.t-amber{background:color-mix(in oklch,var(--warn) 18%,var(--surface));color:var(--warn)}
+.tt-tag.t-green{background:color-mix(in oklch,var(--ok) 15%,var(--surface));color:var(--ok)}
+.tt-tag.t-purple{background:color-mix(in oklch,var(--cat-dev) 15%,var(--surface));color:var(--cat-dev)}
+.tt-tag.t-gray{background:var(--surface-2);color:var(--ink-muted)}
+.tt-prio{font-size:.62rem;font-weight:700;padding:.1rem .4rem;border-radius:5px;font-family:var(--f-mono)}
+.tt-prio.p-긴급{background:color-mix(in oklch,var(--danger) 16%,var(--surface));color:var(--danger)}
+.tt-prio.p-높음{background:color-mix(in oklch,var(--warn) 18%,var(--surface));color:var(--warn)}
+.tt-prio.p-보통{background:color-mix(in oklch,var(--cat-research) 14%,var(--surface));color:var(--cat-research)}
+.tt-prio.p-낮음{background:var(--surface-2);color:var(--ink-muted)}
+/* view toggle */
+.tt-toolbar{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap}
+.tt-toggle{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.tt-toggle button{border:none;background:none;font-family:var(--f-body);font-size:.78rem;font-weight:600;color:var(--ink-muted);padding:.35rem .8rem;border-radius:6px;cursor:pointer}
+.tt-toggle button.on{background:var(--surface);color:var(--navy);box-shadow:0 1px 2px var(--shadow)}
+.tt-listchips{display:flex;gap:.35rem;flex-wrap:wrap;flex:1}
+.tt-listchip{font-size:.72rem;font-weight:600;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:.25rem .7rem;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}
+.tt-listchip.on{border-color:var(--navy);color:var(--navy)}
+.tt-listchip .ldot{width:7px;height:7px;border-radius:50%}
+/* list groups */
+.tt-group{margin-bottom:1.4rem}
+.tt-group h3{font-size:.8rem;font-weight:700;color:var(--ink-soft);margin:0 0 .55rem;display:flex;align-items:center;gap:.5rem}
+.tt-group.g-overdue h3{color:var(--danger)}
+.tt-group h3 .cnt{font-size:.68rem;color:var(--ink-muted);background:var(--surface-2);border-radius:999px;padding:.05rem .5rem}
+.tt-row{display:flex;align-items:center;gap:.7rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:10px;margin-bottom:.4rem;background:var(--surface)}
+.tt-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:.62rem}
+.tt-check.pr-긴급{border-color:var(--danger)}.tt-check.pr-높음{border-color:var(--warn)}
+.tt-check.done{background:var(--navy);border-color:var(--navy)}
+.tt-row .body{flex:1;min-width:0}
+.tt-row .ttl{font-weight:600;font-size:.86rem}
+.tt-row.isdone .ttl{color:var(--ink-muted);text-decoration:line-through}
+.tt-row .meta{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-top:.3rem}
+.tt-when{font-size:.7rem;color:var(--ink-muted);font-family:var(--f-mono)}
+.tt-when.late{color:var(--danger);font-weight:600}
+.tt-rep{font-size:.64rem;color:var(--cat-dev);background:color-mix(in oklch,var(--cat-dev) 12%,var(--surface));border-radius:999px;padding:.05rem .45rem;font-weight:600}
+/* kanban */
+.tt-kanban{display:grid;grid-auto-flow:column;grid-auto-columns:250px;gap:.8rem;overflow-x:auto;padding-bottom:.5rem}
+.tt-kcol{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:.6rem;display:flex;flex-direction:column;gap:.5rem;min-height:120px}
+.tt-kcol .kh{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:.78rem;padding:.15rem}
+.tt-kcol .kh .cnt{margin-left:auto;font-size:.66rem;color:var(--ink-muted);background:var(--surface);border-radius:999px;padding:.05rem .5rem}
+.tt-kcard{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:9px;padding:.55rem .6rem;cursor:grab}
+.tt-kcard.drag{opacity:.4}
+.tt-kcard .ktitle{font-weight:600;font-size:.8rem}
+.tt-kcard .kfoot{display:flex;gap:.35rem;align-items:center;margin-top:.4rem;flex-wrap:wrap}
+.tt-kcol.drop-hi{outline:2px dashed var(--navy);outline-offset:-2px}
+.tt-toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:.55rem 1rem;border-radius:8px;font-size:.8rem;z-index:60;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity .2s}
+.tt-toast.show{opacity:1}
+/* weekly calendar */
+.cal-wknav{display:flex;align-items:center;gap:.5rem}
+.cal-wknav button{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:.3rem .55rem;cursor:pointer;color:var(--ink-soft);font-family:var(--f-body)}
+.cal-wknav button:hover{border-color:var(--navy);color:var(--navy)}
+.cal-wklabel{font-weight:700;font-size:.9rem;min-width:150px;text-align:center}
+.cal-today-btn{font-size:.75rem;font-weight:600}
+.cal-legend{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.72rem;color:var(--ink-soft);margin-left:auto;align-items:center}
+.cal-legend .lg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:.25rem}
+.cal-legend .lg-google{background:var(--navy)}
+.cal-legend .lg-task{background:var(--ok)}
+.cal-wk-wrap{display:grid;grid-template-columns:1fr 220px;gap:1rem}
+@media(max-width:900px){.cal-wk-wrap{grid-template-columns:1fr}.cal-arrange{order:-1}}
+.cal-wk{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.cal-wk-head{display:grid;grid-template-columns:42px repeat(7,1fr);background:var(--surface-2);border-bottom:1px solid var(--line)}
+.cal-wk-head .ch{padding:.4rem .2rem;text-align:center;border-left:1px solid var(--line)}
+.cal-wk-head .ch:first-child{border-left:none}
+.cal-wk-head .dow{font-size:.66rem;color:var(--ink-muted);font-weight:600}
+.cal-wk-head .dnum{font-size:.9rem;font-weight:700;font-variant-numeric:tabular-nums}
+.cal-wk-head .ch.today .dnum{color:#fff;background:var(--navy);width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;margin:.1rem auto 0;font-size:.78rem}
+.cal-wk-body{max-height:560px;overflow-y:auto}
+.cal-wk-grid{display:grid;grid-template-columns:42px repeat(7,1fr);position:relative}
+.cal-hours{display:flex;flex-direction:column}
+.cal-hlbl{height:44px;font-size:.6rem;color:var(--ink-muted);text-align:right;padding:.1rem .35rem 0 0;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.cal-daycol{border-left:1px solid var(--line);position:relative}
+.cal-cellh{height:44px;border-top:1px solid color-mix(in oklch,var(--line) 55%,transparent)}
+.cal-cellh.drop-hi{background:color-mix(in oklch,var(--navy) 10%,transparent)}
+.cal-block{position:absolute;left:2px;right:2px;border-radius:5px;padding:.15rem .3rem;font-size:.64rem;font-weight:600;overflow:hidden;line-height:1.2;border-left:3px solid}
+.cal-block .bh{font-size:.58rem;opacity:.85;font-weight:500;font-variant-numeric:tabular-nums}
+.cal-block.g-ev{background:color-mix(in oklch,var(--navy) 12%,var(--surface));color:var(--navy-deep);border-color:var(--navy)}
+.cal-block.t-blk{cursor:grab;border-color:var(--ok);background:color-mix(in oklch,var(--ok) 13%,var(--surface));color:var(--ok)}
+.cal-block.t-blk[data-tag="회의"]{border-color:var(--cat-research);background:color-mix(in oklch,var(--cat-research) 13%,var(--surface));color:var(--cat-research)}
+.cal-block.t-blk[data-tag="검토"]{border-color:var(--warn);background:color-mix(in oklch,var(--warn) 15%,var(--surface));color:var(--warn)}
+.cal-block.t-blk[data-tag="긴급"]{border-color:var(--danger);background:color-mix(in oklch,var(--danger) 13%,var(--surface));color:var(--danger)}
+.cal-block.t-blk[data-tag="집중"]{border-color:var(--cat-dev);background:color-mix(in oklch,var(--cat-dev) 13%,var(--surface));color:var(--cat-dev)}
+.cal-allday{display:flex;flex-wrap:wrap;gap:2px;padding:2px}
+.cal-allday .ad{font-size:.58rem;background:color-mix(in oklch,var(--navy) 14%,var(--surface));color:var(--navy-deep);border-radius:4px;padding:0 .3rem;font-weight:600}
+.cal-nowline{position:absolute;left:42px;right:0;height:2px;background:var(--danger);z-index:5}
+.cal-nowline::before{content:'';position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
+.cal-arrange{border:1px solid var(--line);border-radius:12px;padding:.7rem;background:var(--surface-2);align-self:start}
+.cal-arrange h3{font-size:.82rem;font-weight:700;margin:0 0 .3rem}
+.cal-arrange-hint{font-size:.68rem;color:var(--ink-muted);margin:0 0 .6rem;line-height:1.4}
+.cal-ucard{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--ink-muted);border-radius:7px;padding:.4rem .5rem;margin-bottom:.4rem;cursor:grab}
+.cal-ucard.drag{opacity:.4}
+.cal-ucard .ut{font-weight:600;font-size:.75rem}
+.cal-ucard .um{display:flex;gap:.3rem;align-items:center;margin-top:.25rem;flex-wrap:wrap}
+.cal-dur{font-size:.6rem;color:var(--ink-muted);font-family:var(--f-mono)}
+/* generic editor modal */
+.ed-ov{position:fixed;inset:0;background:oklch(0.2 0.02 262/0.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}
+.ed-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:min(480px,100%);max-height:88vh;overflow:auto;box-shadow:0 20px 60px var(--shadow)}
+.ed-head{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.1rem;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1}
+.ed-head h3{font-size:1rem;font-weight:700}
+.ed-x{border:none;background:none;font-size:1.3rem;line-height:1;color:var(--ink-muted);cursor:pointer}
+.ed-body{padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.7rem}
+.ed-f label{display:block;font-size:.72rem;font-weight:700;color:var(--ink-soft);margin-bottom:.25rem}
+.ed-f input,.ed-f select,.ed-f textarea{width:100%;padding:.5rem .6rem;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font-family:var(--f-body);font-size:.85rem;outline:none}
+.ed-f input:focus,.ed-f select:focus,.ed-f textarea:focus{border-color:var(--navy)}
+.ed-tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.ed-tag{font-size:.7rem;font-weight:600;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);cursor:pointer}
+.ed-tag.on{border-color:var(--navy);color:var(--navy);background:color-mix(in oklch,var(--navy) 10%,transparent)}
+.ed-foot{display:flex;gap:.5rem;align-items:center;padding:.9rem 1.1rem;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.ed-foot .sp{flex:1}
+.ed-btn{padding:.5rem .9rem;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:.82rem;cursor:pointer;font-family:var(--f-body)}
+.ed-btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.ed-btn.del{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 40%,var(--line))}
+.add-btn{padding:.35rem .8rem;border:1px dashed var(--line);border-radius:8px;background:var(--surface-2);color:var(--navy);font-weight:600;font-size:.78rem;cursor:pointer;font-family:var(--f-body)}
+.add-btn:hover{border-color:var(--navy)}
+.project-card,.paper-card,.tt-row,.tt-kcard{cursor:pointer}
+.cal-resize{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
+.cal-resize::after{content:'';position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:16px;height:2px;border-radius:2px;background:currentColor;opacity:.45}
+.cal-block.resizing{z-index:8;box-shadow:0 2px 8px var(--shadow)}
+/* habits */
+.hab-wrap{display:flex;flex-direction:column;gap:.5rem}
+.hab-head,.hab-row{display:grid;grid-template-columns:180px repeat(7,1fr) 64px;align-items:center}
+.hab-head{padding:0 .7rem .3rem;color:var(--ink-muted);font-size:.66rem;font-weight:700}
+.hab-head .d{text-align:center}
+.hab-head .d small{display:block;font-size:.82rem;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.hab-head .d.today small{color:var(--navy)}
+.hab-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.6rem .7rem}
+.hab-name{display:flex;align-items:center;gap:.6rem;min-width:0}
+.hab-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:.9rem;flex:none;color:#fff}
+.hab-name b{font-weight:700;font-size:.8rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hab-name small{color:var(--ink-muted);font-size:.64rem}
+.hab-cell{display:grid;place-items:center}
+.hab-box{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff;font-size:.7rem;cursor:pointer;background:none}
+.hab-box.fut{opacity:.45;cursor:default}
+.hab-streak{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:.82rem}
+.hab-streak small{display:block;font-size:.56rem;color:var(--ink-muted);font-weight:600}
+@media(max-width:720px){.quickadd-wrap .wrap{padding:.5rem .9rem}.hab-head,.hab-row{grid-template-columns:120px repeat(7,1fr) 48px;font-size:.6rem}.hab-name b{font-size:.7rem}}
+</style>
 
 <!-- Header Zone (always visible) -->
 <header class="header-zone"><div class="wrap">
@@ -509,10 +672,10 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
     <span class="pill" id="pillAgents">--</span>
   </div>
   <div class="stats" id="statsBar">
-    <div class="stat"><div class="n" id="statInProgress">-</div><div class="l">In Progress</div></div>
-    <div class="stat"><div class="n" id="statVerifying">-</div><div class="l">Verifying</div></div>
-    <div class="stat"><div class="n" id="statDone">-</div><div class="l">Done Today</div></div>
-    <div class="stat"><div class="n" id="statAgents">-</div><div class="l">Agents Active</div></div>
+    <div class="stat"><div class="n" id="statInProgress">-</div><div class="l">오늘 할 일</div></div>
+    <div class="stat"><div class="n" id="statVerifying">-</div><div class="l">이번 주</div></div>
+    <div class="stat"><div class="n" id="statDone">-</div><div class="l">완료</div></div>
+    <div class="stat"><div class="n" id="statAgents">-</div><div class="l">습관 오늘</div></div>
   </div>
 </div></header>
 
@@ -569,81 +732,51 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
   </div>
 </div></div>
 
-<!-- ═══ Tab 2: Agents ═══ -->
-<div class="tab-content" id="tab-agents" hidden><div class="wrap">
-  <section class="sec">
-    <div class="sec-eyebrow"><span class="num">01</span> Kanban Board</div>
-    <h2>Task <em>Board</em></h2>
-    <div class="kanban" id="kanbanBoard"></div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-eyebrow"><span class="num">02</span> Agent Status</div>
-    <h2>Agent <em>Monitor</em></h2>
-    <div class="agents-status" id="agentsStatus"></div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-eyebrow"><span class="num">03</span> Pipeline Progress</div>
-    <h2>Research <em>Pipeline</em></h2>
-    <div class="pipeline-track" id="pipelineTrack"></div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-eyebrow"><span class="num">04</span> Activity Log</div>
-    <h2>Task <em>Timeline</em></h2>
-    <div class="timeline" id="activityLog"></div>
-  </section>
-</div></div>
-
 <!-- ═══ Tab 3: Calendar ═══ -->
 <div class="tab-content" id="tab-calendar" hidden><div class="wrap">
-  <div class="calendar-controls">
-    <div class="cal-nav">
-      <button onclick="calNavigate(-1)">&larr;</button>
-      <span class="cal-month" id="calMonth"></span>
-      <button onclick="calNavigate(1)">&rarr;</button>
+  <div class="tt-toolbar">
+    <div class="cal-wknav">
+      <button onclick="calWeekNav(-1)" aria-label="이전 주">&larr;</button>
+      <span class="cal-wklabel" id="calWeekLabel"></span>
+      <button onclick="calWeekNav(1)" aria-label="다음 주">&rarr;</button>
+      <button class="cal-today-btn" onclick="calWeekNav(0)">이번 주</button>
     </div>
-    <div class="cal-filters">
-      <button class="cal-filter active" data-filter="all" onclick="calFilter('all',this)">All</button>
-      <button class="cal-filter" data-filter="research" onclick="calFilter('research',this)">Research</button>
-      <button class="cal-filter" data-filter="dev" onclick="calFilter('dev',this)">Dev</button>
-      <button class="cal-filter" data-filter="admin" onclick="calFilter('admin',this)">Admin</button>
-      <button class="cal-filter" data-filter="personal" onclick="calFilter('personal',this)">Personal</button>
+    <div class="cal-legend">
+      <span><i class="lg lg-google"></i> 구글 캘린더</span>
+      <span><i class="lg lg-task"></i> 할 일</span>
+      <span style="color:var(--ink-muted)">· 우측 카드를 그리드로 드래그</span>
     </div>
   </div>
-  <div class="calendar-grid" id="calendarGrid"></div>
-  <div class="cal-event-detail" id="calEventDetail" style="display:none"></div>
+  <div class="cal-wk-wrap">
+    <div class="cal-wk" id="calWk"><div class="empty-state">Loading...</div></div>
+    <aside class="cal-arrange">
+      <h3>할 일 정렬</h3>
+      <p class="cal-arrange-hint">시간이 없는 할 일이에요. 캘린더로 끌어다 놓으면 시간 블록이 됩니다.</p>
+      <div id="calUnscheduled"></div>
+    </aside>
+  </div>
 </div></div>
 
 <!-- ═══ Tab 4: Tasks ═══ -->
 <div class="tab-content" id="tab-tasks" hidden><div class="wrap">
-  <div class="task-filters" id="taskFilters">
-    <button class="task-filter active" data-cat="all" onclick="taskFilter('all',this)">All</button>
-    <button class="task-filter" data-cat="research" onclick="taskFilter('research',this)">Research</button>
-    <button class="task-filter" data-cat="dev" onclick="taskFilter('dev',this)">Dev</button>
-    <button class="task-filter" data-cat="admin" onclick="taskFilter('admin',this)">Admin</button>
-    <button class="task-filter" data-cat="personal" onclick="taskFilter('personal',this)">Personal</button>
+  <div class="tt-toolbar">
+    <div class="tt-toggle">
+      <button id="ttViewList" class="on" onclick="ttSetView('list')">리스트</button>
+      <button id="ttViewKanban" onclick="ttSetView('kanban')">칸반</button>
+    </div>
+    <div class="tt-listchips" id="ttListChips"></div>
   </div>
-  <div class="task-sort">
-    <select id="taskSort" onchange="renderTaskList()">
-      <option value="due">Due date</option>
-      <option value="priority">Priority</option>
-      <option value="status">Status</option>
-    </select>
-  </div>
+  <div id="ttListView"><div class="empty-state">Loading...</div></div>
+  <div id="ttKanbanView" hidden></div>
+
   <!-- Google Tasks Section -->
-  <div class="gtasks-section">
+  <div class="gtasks-section" style="margin-top:1.5rem">
     <div class="gtasks-header">
       <h3>Google Tasks</h3>
       <span class="gtasks-badge" id="gtasksBadge">-</span>
     </div>
     <div id="gtasksContainer"><div class="empty-state">Loading...</div></div>
   </div>
-  <div style="margin-top:1.5rem">
-    <h3 style="font-size:1rem;font-weight:700;color:var(--navy-deep);margin-bottom:.8rem">Notion Tasks</h3>
-  </div>
-  <div class="task-list-container" id="taskListContainer"></div>
 </div></div>
 
 <!-- ═══ Tab 6: Projects ═══ -->
@@ -670,6 +803,20 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
       <div class="empty-state" style="width:100%;padding:2rem">Loading papers...</div>
     </div>
   </section>
+</div></div>
+
+<!-- ═══ Tab: Habits ═══ -->
+<div class="tab-content" id="tab-habits" hidden><div class="wrap">
+  <div class="tt-toolbar">
+    <div class="cal-wknav">
+      <button onclick="habWeekNav(-1)" aria-label="이전 주">&larr;</button>
+      <span class="cal-wklabel" id="habWeekLabel"></span>
+      <button onclick="habWeekNav(1)" aria-label="다음 주">&rarr;</button>
+      <button class="cal-today-btn" onclick="habWeekNav(0)">이번 주</button>
+    </div>
+    <div class="cal-legend" style="margin-left:auto;color:var(--ink-muted)">체크하면 Notion에 기록됩니다</div>
+  </div>
+  <div class="hab-wrap" id="habWrap"><div class="empty-state">Loading...</div></div>
 </div></div>
 
 <!-- ═══ Tab 7: Daily Planner ═══ -->
@@ -717,9 +864,6 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
   <button class="mobile-tab active" data-tab="overview" onclick="switchTab('overview')">
     <span class="icon">&#9776;</span><span>Overview</span>
   </button>
-  <button class="mobile-tab" data-tab="agents" onclick="switchTab('agents')">
-    <span class="icon">&#9881;</span><span>Agents</span>
-  </button>
   <button class="mobile-tab" data-tab="calendar" onclick="switchTab('calendar')">
     <span class="icon">&#128197;</span><span>Calendar</span>
   </button>
@@ -731,6 +875,9 @@ footer{padding:2rem 0;border-top:1px solid var(--line);font-family:var(--f-mono)
   </button>
   <button class="mobile-tab" data-tab="papers" onclick="switchTab('papers')">
     <span class="icon">&#128240;</span><span>Papers</span>
+  </button>
+  <button class="mobile-tab" data-tab="habits" onclick="switchTab('habits')">
+    <span class="icon">&#128293;</span><span>Habits</span>
   </button>
   <button class="mobile-tab" data-tab="daily" onclick="switchTab('daily')">
     <span class="icon">&#128336;</span><span>Planner</span>
@@ -878,11 +1025,11 @@ function switchTab(tab){
 async function loadTabData(tab){
   switch(tab){
     case 'overview': await loadOverview(); break;
-    case 'agents': await loadAgents(); break;
     case 'calendar': await loadCalendar(); break;
     case 'tasks': await loadTasks(); break;
     case 'projects': await loadProjects(); break;
     case 'papers': await loadPapers(); break;
+    case 'habits': await loadHabits(); break;
     case 'daily': await loadDaily(); break;
   }
 }
@@ -912,7 +1059,7 @@ async function loadOverview(){
     fetchJSON('/api/google/gmail?max_results=5'),
     fetchJSON('/api/google/gmail-unread'),
     fetchJSON('/api/tasks?status=done'),
-    fetchJSON('/api/notion/daily-plan?date='+todayStr)
+    fetchJSON('/api/notion/read?kind=daily-plan&date='+todayStr)
   ]);
 
   // Today's schedule (Google Calendar)
@@ -968,7 +1115,7 @@ async function loadOverview(){
     }
   });
   // Project end dates as deadlines
-  var projR = await fetchJSON('/api/notion/projects');
+  var projR = await fetchJSON('/api/notion/read?kind=projects');
   var projects = (projR && projR.projects) || [];
   cachedProjects = projects;
   projects.forEach(function(p){
@@ -982,7 +1129,7 @@ async function loadOverview(){
     }
   });
   // Paper deadlines
-  var papersR = await fetchJSON('/api/notion/papers');
+  var papersR = await fetchJSON('/api/notion/read?kind=papers');
   var papersList = (papersR && papersR.papers) || [];
   cachedPapers = papersList;
   papersList.forEach(function(p){
@@ -1333,7 +1480,7 @@ function showCalDayEvents(dateStr){
 // ═══ Tab 4: Tasks ═══
 async function loadTasks(){
   var [notionR, dashR, gtasksR] = await Promise.all([
-    fetchJSON('/api/notion/tasks'),
+    fetchJSON('/api/notion/read?kind=tasks'),
     fetchJSON('/api/tasks'),
     fetchJSON('/api/google/tasks')
   ]);
@@ -1449,7 +1596,7 @@ function renderTaskList(){
 
 // ═══ Tab 6: Projects ═══
 async function loadProjects(){
-  var projR = await fetchJSON('/api/notion/projects');
+  var projR = await fetchJSON('/api/notion/read?kind=projects');
   cachedProjects = (projR && projR.projects) || [];
   renderProjects();
 }
@@ -1541,7 +1688,7 @@ var PAPER_COL_GROUPS = [
 ];
 
 async function loadPapers(){
-  var r = await fetchJSON('/api/notion/papers');
+  var r = await fetchJSON('/api/notion/read?kind=papers');
   cachedPapers = (r && r.papers) || [];
   renderPapers(cachedPapers);
 }
@@ -1664,9 +1811,9 @@ async function loadDaily(){
   document.getElementById('plannerDate').textContent = formatDateKRFull(targetDate) + ' Daily Planner';
 
   var [planR, yestR, tmrR] = await Promise.all([
-    fetchJSON('/api/notion/daily-plan?date='+dateStr),
-    fetchJSON('/api/notion/daily-plan?date='+yesterday.toISOString().slice(0,10)),
-    fetchJSON('/api/notion/daily-plan?date='+tomorrow.toISOString().slice(0,10))
+    fetchJSON('/api/notion/read?kind=daily-plan&date='+dateStr),
+    fetchJSON('/api/notion/read?kind=daily-plan&date='+yesterday.toISOString().slice(0,10)),
+    fetchJSON('/api/notion/read?kind=daily-plan&date='+tomorrow.toISOString().slice(0,10))
   ]);
 
   var plan = planR && planR.plan;
@@ -1825,7 +1972,7 @@ updateHeader();
 
 // Hash-based routing
 var initTab = (location.hash || '#overview').replace('#','');
-if(!['overview','agents','calendar','tasks','projects','papers','daily'].includes(initTab)) initTab = 'overview';
+if(!['overview','calendar','tasks','projects','papers','habits','daily'].includes(initTab)) initTab = 'overview';
 
 // Set initial calendar state
 var now = new Date();
@@ -1840,10 +1987,888 @@ setInterval(updateHeader, 60000);
 // Listen for hash changes
 window.addEventListener('hashchange', function(){
   var tab = (location.hash||'#overview').replace('#','');
-  if(['overview','agents','calendar','tasks','projects','papers','daily'].includes(tab) && tab !== currentTab){
+  if(['overview','calendar','tasks','projects','papers','habits','daily'].includes(tab) && tab !== currentTab){
     switchTab(tab);
   }
 });
+
+// ═══════════════════════════════════════════════════════════
+// TickTick module (P2): Quick Add, Lists, Tags, List/Kanban
+// ═══════════════════════════════════════════════════════════
+var cachedLists = [];
+var ttView = 'list';
+var ttListFilter = 'all';
+var TT_TAGS = ['긴급','회의','검토','루틴','집중'];
+var TT_PRIOS = ['긴급','높음','보통','낮음'];
+function ttTagColor(n){return ({'긴급':'red','회의':'blue','검토':'amber','루틴':'green','집중':'purple'})[n]||'gray';}
+function ttListColorVar(c){return ({blue:'var(--cat-research)',purple:'var(--cat-dev)',amber:'var(--warn)',green:'var(--ok)',red:'var(--danger)',gray:'var(--ink-muted)'})[c]||'var(--ink-muted)';}
+
+function ttToast(msg){
+  var t=document.getElementById('ttToast');
+  if(!t){t=document.createElement('div');t.id='ttToast';t.className='tt-toast';document.body.appendChild(t);}
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},2200);
+}
+
+// Edit-Key handling
+function ttEditKey(){return localStorage.getItem('tt-edit-key')||'';}
+async function ttWrite(path, body){
+  var r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','X-Edit-Key':ttEditKey()},body:JSON.stringify(body)});
+  if(r.status===401){
+    var k=prompt('편집 키(EDIT_KEY)를 입력하세요:');
+    if(k){localStorage.setItem('tt-edit-key',k);return ttWrite(path,body);}
+    throw new Error('편집 키가 필요합니다');
+  }
+  var d=await r.json().catch(function(){return{};});
+  if(!r.ok||d.ok===false) throw new Error(d.error||('요청 실패 '+r.status));
+  return d;
+}
+
+// Quick-add natural language parser
+function ttParseQuickAdd(raw){
+  var out={title:'',tags:[],priority:'',listId:'',listName:'',dueDate:'',startTime:'',recurrence:''};
+  var text=' '+raw+' ';
+  // #tags
+  text=text.replace(/#(\S+)/g,function(_,t){out.tags.push(t);return ' ';});
+  // !priority
+  text=text.replace(/!(\S+)/g,function(_,p){if(TT_PRIOS.indexOf(p)>=0)out.priority=p;return ' ';});
+  // @list
+  text=text.replace(/@(\S+)/g,function(_,n){
+    out.listName=n;
+    var m=cachedLists.find(function(l){return l.name===n||l.name.indexOf(n)===0;});
+    if(m)out.listId=m.id;
+    return ' ';
+  });
+  // recurrence
+  var rec=text.match(/매일|매주|매월/);
+  if(rec)out.recurrence=rec[0];
+  text=text.replace(/매일|매주|매월/g,' ');
+  text=text.replace(/(월|화|수|목|금|토|일)요일?/g,' '); // weekday hint (recurrence only)
+  // date words
+  var base=new Date();var due=null;
+  if(/오늘/.test(text)){due=new Date();text=text.replace(/오늘/g,' ');}
+  else if(/내일/.test(text)){due=new Date();due.setDate(due.getDate()+1);text=text.replace(/내일/g,' ');}
+  else if(/모레/.test(text)){due=new Date();due.setDate(due.getDate()+2);text=text.replace(/모레/g,' ');}
+  var md=text.match(/(\d{1,2})[\/월]\s*(\d{1,2})/);
+  if(md){due=new Date(base.getFullYear(),parseInt(md[1],10)-1,parseInt(md[2],10));text=text.replace(md[0],' ');}
+  // time
+  var tm=text.match(/(\d{1,2})\s*시(\s*(\d{1,2})\s*분)?/);
+  if(tm){var h=('0'+tm[1]).slice(-2),mi=tm[3]?('0'+tm[3]).slice(-2):'00';out.startTime=h+':'+mi;text=text.replace(tm[0],' ');if(!due)due=new Date();}
+  var tm2=text.match(/(\d{1,2}):(\d{2})/);
+  if(tm2){out.startTime=('0'+tm2[1]).slice(-2)+':'+tm2[2];text=text.replace(tm2[0],' ');if(!due)due=new Date();}
+  if(due){out.dueDate=due.getFullYear()+'-'+('0'+(due.getMonth()+1)).slice(-2)+'-'+('0'+due.getDate()).slice(-2);}
+  out.title=text.replace(/\s+/g,' ').trim();
+  return out;
+}
+
+function ttRenderQuickPreview(){
+  var inp=document.getElementById('quickAddInput');var pv=document.getElementById('qaPreview');
+  if(!inp||!pv)return;
+  var v=inp.value.trim();
+  if(!v){pv.innerHTML='';return;}
+  var p=ttParseQuickAdd(v);var chips=[];
+  if(p.listName)chips.push('<span class="qa-chip">@'+esc(p.listName)+(p.listId?'':' (새 리스트?)')+'</span>');
+  p.tags.forEach(function(t){chips.push('<span class="tt-tag t-'+ttTagColor(t)+'">#'+esc(t)+'</span>');});
+  if(p.priority)chips.push('<span class="tt-prio p-'+p.priority+'">!'+p.priority+'</span>');
+  if(p.dueDate)chips.push('<span class="qa-chip">'+p.dueDate+(p.startTime?' '+p.startTime:'')+'</span>');
+  if(p.recurrence)chips.push('<span class="tt-rep">'+p.recurrence+'</span>');
+  pv.innerHTML=chips.join('');
+}
+
+async function ttSubmitQuickAdd(){
+  var inp=document.getElementById('quickAddInput');
+  var v=(inp.value||'').trim();if(!v)return;
+  var p=ttParseQuickAdd(v);
+  if(!p.title){ttToast('할 일 제목을 입력하세요');return;}
+  inp.value='';document.getElementById('qaPreview').innerHTML='';inp.focus();
+  try{
+    await ttWrite('/api/notion/write',{action:'task-create',title:p.title,listId:p.listId||undefined,tags:p.tags,priority:p.priority||undefined,dueDate:p.dueDate||undefined,startTime:p.startTime||undefined,recurrence:p.recurrence||undefined});
+    ttToast('추가됨: '+p.title);
+    await loadTasks();
+  }catch(e){ttToast('추가 실패: '+e.message);}
+}
+
+// View toggle
+function ttSetView(v){
+  ttView=v;
+  document.getElementById('ttViewList').classList.toggle('on',v==='list');
+  document.getElementById('ttViewKanban').classList.toggle('on',v==='kanban');
+  document.getElementById('ttListView').hidden=(v!=='list');
+  document.getElementById('ttKanbanView').hidden=(v==='list');
+  renderTaskList();
+}
+function ttFilterList(id){ttListFilter=id;renderTaskList();ttRenderListChips();}
+
+function ttRenderListChips(){
+  var el=document.getElementById('ttListChips');if(!el)return;
+  var chips=['<span class="tt-listchip'+(ttListFilter==='all'?' on':'')+'" onclick="ttFilterList(\'all\')">전체</span>'];
+  cachedLists.forEach(function(l){
+    chips.push('<span class="tt-listchip'+(ttListFilter===l.id?' on':'')+'" onclick="ttFilterList(\''+l.id+'\')" ondblclick="openEditorFor(\'lists\',\''+l.id+'\')"><span class="ldot" style="background:'+ttListColorVar(l.color)+'"></span>'+esc(l.name)+'</span>');
+  });
+  chips.push('<span class="add-btn" onclick="openNew(\'lists\')">+ 리스트</span>');
+  el.innerHTML=chips.join('');
+}
+
+// Override loaders/renderers (last declaration wins)
+async function loadTasks(){
+  var [notionR, listsR, gtasksR] = await Promise.all([
+    fetchJSON('/api/notion/read?kind=tasks'),
+    fetchJSON('/api/notion/read?kind=lists'),
+    fetchJSON('/api/google/tasks')
+  ]);
+  cachedNotionTasks=(notionR&&notionR.tasks)||[];
+  cachedLists=(listsR&&listsR.lists)||[];
+  cachedGoogleTasks=(gtasksR&&gtasksR.tasks)||[];
+  renderGoogleTasks();
+  ttRenderListChips();
+  renderTaskList();
+}
+
+function ttStartOfDay(d){var x=new Date(d);x.setHours(0,0,0,0);return x;}
+function ttGroupOf(t,today){
+  if(!t.due_date)return 'nodate';
+  var d=ttStartOfDay(t.due_date);
+  if(d<today)return 'overdue';
+  var end=new Date(today);end.setDate(end.getDate()+1);
+  if(d<end)return 'today';
+  var wk=new Date(today);wk.setDate(wk.getDate()+7);
+  if(d<wk)return 'week';
+  return 'later';
+}
+
+function ttTaskRow(t){
+  var late=t.due_date&&ttStartOfDay(t.due_date)<ttStartOfDay(new Date())&&!t.done;
+  var when=t.due_date?(t.due_date.slice(5)+(t.start_time?' '+t.start_time:'')):'';
+  var tags=(t.tags||[]).map(function(x){return '<span class="tt-tag t-'+ttTagColor(x)+'">#'+esc(x)+'</span>';}).join('');
+  return '<div class="tt-row'+(t.done?' isdone':'')+'">'+
+    '<div class="tt-check'+(t.done?' done':'')+(t.priority?' pr-'+t.priority:'')+'" onclick="event.stopPropagation();ttToggleDone(\''+t.id+'\','+(!t.done)+')">'+(t.done?'✓':'')+'</div>'+
+    '<div class="body" onclick="openEditorFor(\'tasks\',\''+t.id+'\')"><div class="ttl">'+esc(t.title)+'</div><div class="meta">'+
+      (t.priority?'<span class="tt-prio p-'+t.priority+'">'+t.priority+'</span>':'')+tags+
+      (when?'<span class="tt-when'+(late?' late':'')+'">'+when+(late?' · 지남':'')+'</span>':'')+
+      (t.recurrence?'<span class="tt-rep">↻ '+esc(t.recurrence)+'</span>':'')+
+    '</div></div></div>';
+}
+
+function renderTaskList(){
+  if(ttView==='kanban'){ttRenderKanban();return;}
+  var el=document.getElementById('ttListView');if(!el)return;
+  var today=ttStartOfDay(new Date());
+  var tasks=cachedNotionTasks.filter(function(t){return ttListFilter==='all'||t.listId===ttListFilter;});
+  var groups={overdue:[],today:[],week:[],later:[],nodate:[],done:[]};
+  tasks.forEach(function(t){if(t.done)groups.done.push(t);else groups[ttGroupOf(t,today)].push(t);});
+  var order=[['overdue','지연','g-overdue'],['today','오늘',''],['week','이번 주',''],['later','다음',''],['nodate','기한 없음',''],['done','완료','']];
+  var html='';
+  order.forEach(function(g){
+    var arr=groups[g[0]];if(!arr.length)return;
+    arr.sort(function(a,b){return (a.due_date||'9999').localeCompare(b.due_date||'9999');});
+    html+='<div class="tt-group '+g[2]+'"><h3>'+g[1]+'<span class="cnt">'+arr.length+'</span></h3>'+arr.map(ttTaskRow).join('')+'</div>';
+  });
+  el.innerHTML=html||'<div class="empty-state">할 일이 없습니다. 위에서 추가해 보세요.</div>';
+}
+
+function ttRenderKanban(){
+  var el=document.getElementById('ttKanbanView');if(!el)return;
+  var tasks=cachedNotionTasks.filter(function(t){return (ttListFilter==='all'||t.listId===ttListFilter)&&!t.done;});
+  var cols=TT_TAGS.map(function(tag){return {tag:tag,items:tasks.filter(function(t){return (t.tags||[]).indexOf(tag)>=0;})};});
+  cols.push({tag:'',items:tasks.filter(function(t){return !(t.tags||[]).some(function(x){return TT_TAGS.indexOf(x)>=0;});})});
+  el.innerHTML='<div class="tt-kanban">'+cols.map(function(c){
+    var color=c.tag?ttListColorVar(ttTagColor(c.tag)==='red'?'red':ttTagColor(c.tag)==='blue'?'blue':ttTagColor(c.tag)==='amber'?'amber':ttTagColor(c.tag)==='green'?'green':'purple'):'var(--ink-muted)';
+    return '<div class="tt-kcol" data-tag="'+esc(c.tag)+'" ondragover="event.preventDefault();this.classList.add(\'drop-hi\')" ondragleave="this.classList.remove(\'drop-hi\')" ondrop="ttKanbanDrop(event,this)">'+
+      '<div class="kh"><span class="ldot" style="width:8px;height:8px;border-radius:50%;background:'+color+'"></span>'+(c.tag?'#'+esc(c.tag):'태그 없음')+'<span class="cnt">'+c.items.length+'</span></div>'+
+      c.items.map(function(t){return '<div class="tt-kcard" draggable="true" data-id="'+t.id+'" style="border-top-color:'+color+'" onclick="openEditorFor(\'tasks\',\''+t.id+'\')" ondragstart="ttKanbanDragStart(event)" ondragend="this.classList.remove(\'drag\')">'+
+        '<div class="ktitle">'+esc(t.title)+'</div><div class="kfoot">'+(t.priority?'<span class="tt-prio p-'+t.priority+'">'+t.priority+'</span>':'')+(t.due_date?'<span class="tt-when">'+t.due_date.slice(5)+'</span>':'')+'</div></div>';}).join('')+
+    '</div>';
+  }).join('')+'</div>';
+}
+var ttDragId=null;
+function ttKanbanDragStart(e){ttDragId=e.target.getAttribute('data-id');e.target.classList.add('drag');}
+async function ttKanbanDrop(e,col){
+  e.preventDefault();col.classList.remove('drop-hi');
+  var tag=col.getAttribute('data-tag');var id=ttDragId;ttDragId=null;
+  if(!id)return;
+  var t=cachedNotionTasks.find(function(x){return x.id===id;});if(!t)return;
+  var newTags=tag?[tag]:[];
+  t.tags=newTags; // optimistic
+  ttRenderKanban();
+  try{await ttWrite('/api/notion/write',{action:'task-update',id:id,tags:newTags});ttToast('태그 이동: '+(tag||'없음'));}
+  catch(err){ttToast('이동 실패: '+err.message);await loadTasks();}
+}
+
+async function ttToggleDone(id,done){
+  var t=cachedNotionTasks.find(function(x){return x.id===id;});if(t)t.done=done; // optimistic
+  renderTaskList();
+  try{
+    await ttWrite('/api/notion/write',{action:'task-update',id:id,done:done});
+    if(done&&t&&t.recurrence){await ttSpawnRecurrence(t);}
+  }catch(e){ttToast('실패: '+e.message);if(t)t.done=!done;renderTaskList();}
+}
+async function ttSpawnRecurrence(t){
+  if(!t.due_date)return;
+  var d=new Date(t.due_date);
+  if(t.recurrence==='매일')d.setDate(d.getDate()+1);
+  else if(t.recurrence==='매주')d.setDate(d.getDate()+7);
+  else if(t.recurrence==='매월')d.setMonth(d.getMonth()+1);
+  var next=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  try{await ttWrite('/api/notion/write',{action:'task-create',title:t.title,listId:t.listId||undefined,tags:t.tags,priority:t.priority||undefined,dueDate:next,startTime:t.start_time||undefined,endTime:t.end_time||undefined,recurrence:t.recurrence});
+    ttToast('다음 회차 생성: '+next);await loadTasks();}catch(e){}
+}
+function taskFilter(){/* deprecated: replaced by ttFilterList */}
+
+// Quick Add wiring
+(function(){
+  var inp=document.getElementById('quickAddInput');
+  if(!inp)return;
+  inp.addEventListener('input',ttRenderQuickPreview);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ttSubmitQuickAdd();}});
+})();
+
+// ═══════════════════════════════════════════════════════════
+// Weekly calendar (P3): Google events + Notion task time-blocks + drag
+// ═══════════════════════════════════════════════════════════
+var CAL_H0=6, CAL_H1=22, CAL_ROW=44;
+var calWeekStart=null;           // Monday of shown week
+var calGoogleEvents=[];          // {title,start,end,all_day}
+function calMonday(d){var x=ttStartOfDay(d);var g=x.getDay();var diff=(g===0?-6:1-g);x.setDate(x.getDate()+diff);return x;}
+function calFmtDate(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function calParseHM(s){var m=(s||'').match(/(\d{1,2}):(\d{2})/);return m?parseInt(m[1],10)+parseInt(m[2],10)/60:null;}
+
+// override month-calendar functions with weekly versions
+async function loadCalendar(){
+  if(!calWeekStart)calWeekStart=calMonday(new Date());
+  var end=new Date(calWeekStart);end.setDate(end.getDate()+6);
+  var startStr=calFmtDate(calWeekStart), endStr=calFmtDate(end);
+  var [calR,tasksR,listsR]=await Promise.all([
+    fetchJSON('/api/google/calendar-range?start='+startStr+'&end='+endStr),
+    fetchJSON('/api/notion/read?kind=tasks'),
+    fetchJSON('/api/notion/read?kind=lists')
+  ]);
+  calGoogleEvents=(calR&&calR.events)||[];
+  cachedNotionTasks=(tasksR&&tasksR.tasks)||[];
+  cachedLists=(listsR&&listsR.lists)||[];
+  renderWeekCalendar();
+}
+function calWeekNav(dir){
+  if(dir===0)calWeekStart=calMonday(new Date());
+  else{calWeekStart=new Date(calWeekStart);calWeekStart.setDate(calWeekStart.getDate()+dir*7);}
+  loadCalendar();
+}
+// legacy no-ops (old month controls removed)
+function calNavigate(){}
+function calFilter(){}
+function selectCalDay(){}
+
+function renderWeekCalendar(){
+  var wk=document.getElementById('calWk');if(!wk)return;
+  var days=[];for(var i=0;i<7;i++){var d=new Date(calWeekStart);d.setDate(d.getDate()+i);days.push(d);}
+  var todayStr=calFmtDate(new Date());
+  var DOW=['월','화','수','목','금','토','일'];
+  // label
+  var lbl=document.getElementById('calWeekLabel');
+  if(lbl)lbl.textContent=(calWeekStart.getMonth()+1)+'월 '+days[0].getDate()+'–'+days[6].getDate()+'일';
+
+  // header
+  var head='<div class="cal-wk-head"><div class="ch"></div>';
+  days.forEach(function(d,i){
+    var t=calFmtDate(d)===todayStr;
+    head+='<div class="ch'+(t?' today':'')+'"><div class="dow">'+DOW[i]+'</div><div class="dnum">'+d.getDate()+'</div></div>';
+  });
+  head+='</div>';
+
+  // all-day row (google all-day events)
+  var allday='<div class="cal-wk-head" style="border-top:none"><div class="ch" style="font-size:.55rem;color:var(--ink-muted);display:grid;place-items:center">종일</div>';
+  days.forEach(function(d){
+    var ds=calFmtDate(d);
+    var evs=calGoogleEvents.filter(function(e){return e.all_day&&(e.start||'').slice(0,10)===ds;});
+    allday+='<div class="ch cal-allday">'+evs.map(function(e){return '<span class="ad">'+esc(e.title)+'</span>';}).join('')+'</div>';
+  });
+  allday+='</div>';
+
+  // grid
+  var grid='<div class="cal-wk-body"><div class="cal-wk-grid"><div class="cal-hours">';
+  for(var h=CAL_H0;h<=CAL_H1;h++)grid+='<div class="cal-hlbl">'+('0'+h).slice(-2)+':00</div>';
+  grid+='</div>';
+  days.forEach(function(d,di){
+    var ds=calFmtDate(d);
+    grid+='<div class="cal-daycol" data-date="'+ds+'">';
+    for(var h=CAL_H0;h<=CAL_H1;h++)grid+='<div class="cal-cellh" data-date="'+ds+'" data-hour="'+h+'" ondragover="calCellOver(event)" ondragleave="this.classList.remove(\'drop-hi\')" ondrop="calCellDrop(event)"></div>';
+    // google timed events
+    calGoogleEvents.filter(function(e){return !e.all_day&&(e.start||'').slice(0,10)===ds;}).forEach(function(e){
+      var sd=new Date(e.start), ed=e.end?new Date(e.end):null;
+      var sh=sd.getHours()+sd.getMinutes()/60;
+      var eh=ed?ed.getHours()+ed.getMinutes()/60:sh+1;
+      grid+=calBlockHTML('g-ev','',esc(e.title),sh,eh,'');
+    });
+    // notion task time-blocks
+    cachedNotionTasks.filter(function(t){return !t.done&&t.due_date===ds&&calParseHM(t.start_time)!=null;}).forEach(function(t){
+      var sh=calParseHM(t.start_time);var eh=calParseHM(t.end_time);if(eh==null)eh=sh+0.5;
+      var tag=(t.tags||[])[0]||'';
+      grid+=calBlockHTML('t-blk',t.id,esc(t.title),sh,eh,tag);
+    });
+    grid+='</div>';
+  });
+  // now line — must sit INSIDE .cal-wk-grid (position:relative) so top aligns with the hour rows and scrolls with them
+  if(days.some(function(d){return calFmtDate(d)===todayStr;})){
+    var now=new Date();var nh=now.getHours()+now.getMinutes()/60;
+    if(nh>=CAL_H0&&nh<=CAL_H1){var top=(nh-CAL_H0)*CAL_ROW;grid+='<div class="cal-nowline" style="top:'+top+'px"></div>';}
+  }
+  grid+='</div>';
+  grid+='</div>';
+  wk.innerHTML=head+allday+grid;
+  renderCalUnscheduled();
+}
+
+function calBlockHTML(cls,id,title,sh,eh,tag){
+  sh=Math.max(sh,CAL_H0);eh=Math.min(Math.max(eh,sh+0.34),CAL_H1+1);
+  var top=(sh-CAL_H0)*CAL_ROW+1, hgt=(eh-sh)*CAL_ROW-2;
+  var f=function(x){var H=Math.floor(x),M=Math.round((x-H)*60);return ('0'+H).slice(-2)+':'+('0'+M).slice(-2);};
+  var drag=cls==='t-blk'?' draggable="true" data-id="'+id+'" ondragstart="calBlockDragStart(event)" ondragend="this.classList.remove(\'drag\')"':'';
+  var handle=cls==='t-blk'?'<div class="cal-resize" onmousedown="calResizeStart(event,\''+id+'\')" title="드래그로 종료시간 조절"></div>':'';
+  return '<div class="cal-block '+cls+'"'+(tag?' data-tag="'+esc(tag)+'"':'')+drag+' style="top:'+top+'px;height:'+hgt+'px">'+
+    title+'<span class="bh">'+f(sh)+'–'+f(eh)+'</span>'+handle+'</div>';
+}
+
+function calDuration(t){
+  var s=calParseHM(t.start_time),e=calParseHM(t.end_time);
+  if(s!=null&&e!=null&&e>s)return (e-s);
+  return 0.5;
+}
+function renderCalUnscheduled(){
+  var el=document.getElementById('calUnscheduled');if(!el)return;
+  var arr=cachedNotionTasks.filter(function(t){return !t.done&&calParseHM(t.start_time)==null;});
+  if(!arr.length){el.innerHTML='<div class="empty-state" style="font-size:.72rem">모두 배치됨</div>';return;}
+  el.innerHTML=arr.map(function(t){
+    var tags=(t.tags||[]).map(function(x){return '<span class="tt-tag t-'+ttTagColor(x)+'">#'+esc(x)+'</span>';}).join('');
+    return '<div class="cal-ucard" draggable="true" data-id="'+t.id+'" ondragstart="calCardDragStart(event)" ondragend="this.classList.remove(\'drag\')">'+
+      '<div class="ut">'+esc(t.title)+'</div><div class="um">'+(t.priority?'<span class="tt-prio p-'+t.priority+'">'+t.priority+'</span>':'')+tags+
+      '<span class="cal-dur">'+Math.round(calDuration(t)*60)+'분</span></div></div>';
+  }).join('');
+}
+
+var calDragId=null;
+function calCardDragStart(e){calDragId=e.target.getAttribute('data-id');e.target.classList.add('drag');}
+function calBlockDragStart(e){calDragId=e.target.getAttribute('data-id');e.target.classList.add('drag');}
+function calCellOver(e){e.preventDefault();e.currentTarget.classList.add('drop-hi');}
+async function calCellDrop(e){
+  e.preventDefault();e.currentTarget.classList.remove('drop-hi');
+  var id=calDragId;calDragId=null;if(!id)return;
+  var date=e.currentTarget.getAttribute('data-date');
+  var hour=parseInt(e.currentTarget.getAttribute('data-hour'),10);
+  // snap to 30-min within the cell based on vertical offset
+  var rect=e.currentTarget.getBoundingClientRect();
+  var half=(e.clientY-rect.top)>rect.height/2?0.5:0;
+  var startH=hour+half;
+  var t=cachedNotionTasks.find(function(x){return x.id===id;});if(!t)return;
+  var dur=calDuration(t);
+  var endH=Math.min(startH+dur,CAL_H1+1);
+  var f=function(x){var H=Math.floor(x),M=Math.round((x-H)*60);return ('0'+H).slice(-2)+':'+('0'+M).slice(-2);};
+  var start=f(startH), end=f(endH);
+  // optimistic
+  t.due_date=date;t.start_time=start;t.end_time=end;
+  renderWeekCalendar();
+  try{await ttWrite('/api/notion/write',{action:'task-update',id:id,dueDate:date,startTime:start,endTime:end});ttToast('배치: '+date+' '+start);}
+  catch(err){ttToast('배치 실패: '+err.message);loadCalendar();}
+}
+
+// resize a task block's end time by dragging its bottom handle (30-min snap)
+var calRz=null;
+function calRzFmt(x){var H=Math.floor(x),M=Math.round((x-H)*60);return ('0'+H).slice(-2)+':'+('0'+M).slice(-2);}
+function calResizeStart(e,id){
+  e.preventDefault();e.stopPropagation();
+  var block=e.target.closest('.cal-block');
+  var t=cachedNotionTasks.find(function(x){return x.id===id;});
+  if(!t||!block)return;
+  var sh=calParseHM(t.start_time);if(sh==null)return;
+  block.setAttribute('draggable','false');block.classList.add('resizing');
+  calRz={id:id,t:t,block:block,sh:sh,end:null};
+  document.addEventListener('mousemove',calResizeMove);
+  document.addEventListener('mouseup',calResizeEnd);
+  document.body.style.userSelect='none';
+}
+function calResizeMove(e){
+  if(!calRz)return;
+  var colTop=calRz.block.parentElement.getBoundingClientRect().top;
+  var hourAt=CAL_H0+(e.clientY-colTop)/CAL_ROW;
+  var end=Math.round(hourAt*2)/2;                 // snap 30 min
+  end=Math.max(calRz.sh+0.5,Math.min(end,CAL_H1+1));
+  calRz.end=end;
+  calRz.block.style.height=((end-calRz.sh)*CAL_ROW-2)+'px';
+  var bh=calRz.block.querySelector('.bh');if(bh)bh.textContent=calRzFmt(calRz.sh)+'–'+calRzFmt(end);
+}
+async function calResizeEnd(){
+  document.removeEventListener('mousemove',calResizeMove);
+  document.removeEventListener('mouseup',calResizeEnd);
+  document.body.style.userSelect='';
+  var rz=calRz;calRz=null;if(!rz)return;
+  rz.block.classList.remove('resizing');rz.block.setAttribute('draggable','true');
+  if(rz.end==null)return;
+  var endStr=calRzFmt(rz.end);rz.t.end_time=endStr;   // optimistic
+  try{await ttWrite('/api/notion/write',{action:'task-update',id:rz.id,endTime:endStr});ttToast('종료 '+endStr);}
+  catch(err){ttToast('실패: '+err.message);loadCalendar();}
+}
+
+// ═══════════════════════════════════════════════════════════
+// Habits (P4): weekly tracker + CheckLog (Notion), streak
+// ═══════════════════════════════════════════════════════════
+var habWeekStart=null, cachedHabits=[], cachedHabitLog=[];
+var HAB_COLOR={green:'var(--ok)',blue:'var(--cat-research)',amber:'var(--warn)',purple:'var(--cat-dev)',red:'var(--danger)'};
+function habIcon(name){var m={run:'🏃',book:'📖',droplet:'💧',bulb:'💡',pen:'✍️',dumbbell:'🏋️',moon:'🌙',sun:'☀️',heart:'❤️',code:'💻'};return m[name]||name||'●';}
+
+async function loadHabits(){
+  if(!habWeekStart)habWeekStart=calMonday(new Date());
+  var end=new Date(habWeekStart);end.setDate(end.getDate()+6);
+  var [habR,logR]=await Promise.all([
+    fetchJSON('/api/notion/read?kind=habits'),
+    fetchJSON('/api/notion/read?kind=habit-log&from='+calFmtDate(habWeekStart)+'&to='+calFmtDate(end))
+  ]);
+  cachedHabits=(habR&&habR.habits)||[];
+  cachedHabitLog=(logR&&logR.logs)||[];
+  renderHabits();
+}
+function habWeekNav(dir){
+  if(dir===0)habWeekStart=calMonday(new Date());
+  else{habWeekStart=new Date(habWeekStart);habWeekStart.setDate(habWeekStart.getDate()+dir*7);}
+  loadHabits();
+}
+function habDone(habitId,date){
+  return cachedHabitLog.some(function(l){return l.date===date&&l.done&&l.habit_id.replace(/-/g,'')===habitId.replace(/-/g,'');});
+}
+function habStreak(habitId){ // consecutive days up to today with a done log
+  var s=0;var d=ttStartOfDay(new Date());
+  for(var i=0;i<400;i++){
+    if(habDone(habitId,calFmtDate(d)))s++;else break;
+    d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+function renderHabits(){
+  var wrap=document.getElementById('habWrap');if(!wrap)return;
+  var days=[];for(var i=0;i<7;i++){var d=new Date(habWeekStart);d.setDate(d.getDate()+i);days.push(d);}
+  var todayStr=calFmtDate(new Date());
+  var DOW=['월','화','수','목','금','토','일'];
+  var lbl=document.getElementById('habWeekLabel');
+  if(lbl)lbl.textContent=(habWeekStart.getMonth()+1)+'월 '+days[0].getDate()+'–'+days[6].getDate()+'일';
+  var addBtn='<div style="margin-bottom:.5rem"><span class="add-btn" onclick="openNew(\'habits\')">+ 습관 추가</span></div>';
+  if(!cachedHabits.length){wrap.innerHTML=addBtn+'<div class="empty-state">습관이 없습니다.</div>';return;}
+  var head=addBtn+'<div class="hab-head"><div>습관</div>'+days.map(function(d,i){var t=calFmtDate(d)===todayStr;return '<div class="d'+(t?' today':'')+'">'+DOW[i]+'<small>'+d.getDate()+'</small></div>';}).join('')+'<div style="text-align:right">연속</div></div>';
+  var rows=cachedHabits.map(function(h){
+    var col=HAB_COLOR[h.color]||'var(--ok)';
+    var cells=days.map(function(d){
+      var ds=calFmtDate(d);var done=habDone(h.id,ds);var fut=ds>todayStr;
+      return '<div class="hab-cell"><div class="hab-box'+(fut?' fut':'')+'" style="'+(done?'background:'+col+';border-color:'+col:'border-color:'+col)+'" '+(fut?'':'onclick="habToggle(\''+h.id+'\',\''+ds+'\','+(!done)+')"')+'>'+(done?'✓':'')+'</div></div>';
+    }).join('');
+    var st=habStreak(h.id);
+    return '<div class="hab-row"><div class="hab-name" style="cursor:pointer" onclick="openEditorFor(\'habits\',\''+h.id+'\')"><div class="hab-ic" style="background:'+col+'">'+habIcon(h.icon)+'</div><div><b>'+esc(h.name)+'</b><small>'+esc(h.freq||'')+(h.reminder_time?' · '+esc(h.reminder_time):'')+'</small></div></div>'+cells+'<div class="hab-streak">'+st+'<small>일 연속</small></div></div>';
+  }).join('');
+  wrap.innerHTML=head+rows;
+}
+async function habToggle(habitId,date,done){
+  // optimistic: update local log
+  var ex=cachedHabitLog.find(function(l){return l.date===date&&l.habit_id.replace(/-/g,'')===habitId.replace(/-/g,'');});
+  if(ex)ex.done=done;else cachedHabitLog.push({habit_id:habitId,date:date,done:done});
+  renderHabits();
+  try{await ttWrite('/api/notion/write',{action:'habit-check',habitId:habitId,date:date,done:done});}
+  catch(e){ttToast('실패: '+e.message);loadHabits();}
+}
+
+// ═══════════════════════════════════════════════════════════
+// Projects / Papers renderers (new Notion schema) — override
+// ═══════════════════════════════════════════════════════════
+function renderProjects(){
+  var projects=cachedProjects.slice();
+  if(currentProjectFilter!=='all')projects=projects.filter(function(p){return catClass(p.category)===currentProjectFilter;});
+  var grid=document.getElementById('projectGrid');if(!grid)return;
+  var addBtn='<div style="grid-column:1/-1;margin-bottom:.2rem"><span class="add-btn" onclick="openNew(\'projects\')">+ 프로젝트 추가</span></div>';
+  if(!projects.length){grid.innerHTML=addBtn+'<div class="empty-state">프로젝트가 없습니다.</div>';}
+  else grid.innerHTML=addBtn+projects.map(function(p){
+    var cc=catClass(p.category);
+    var pct=Math.max(0,Math.min(100,Math.round(p.progress||0)));
+    var tags=(p.tags||[]).length?'<div class="project-tags">'+p.tags.map(function(t){return '<span>'+esc(t)+'</span>';}).join('')+'</div>':'';
+    return '<div class="project-card '+(cc?'cat-'+cc:'')+'" onclick="openEditorFor(\'projects\',\''+p.id+'\')">'+
+      '<div class="project-card-header"><span class="project-cat-badge '+(cc||'')+'">'+esc(p.category||'')+'</span>'+
+        '<span class="project-priority '+(p.priority||'medium')+'">'+((p.priority||'MED').substring(0,3).toUpperCase())+'</span></div>'+
+      '<div class="project-name">'+esc(p.name)+'</div>'+
+      '<div class="project-progress"><i style="width:'+pct+'%"></i></div><div class="project-pct">'+pct+'%</div>'+
+      tags+
+      '<div class="project-status-row"><span class="project-status-badge">'+esc(p.status||'')+'</span>'+
+        ((p.start_date||p.end_date)?' <span>'+esc(p.start_date||'')+(p.end_date?' ~ '+esc(p.end_date):'')+'</span>':'')+'</div>'+
+      (p.description?'<div class="project-desc">'+esc(p.description)+'</div>':'')+
+    '</div>';
+  }).join('');
+  var allCount=cachedProjects.length;
+  document.querySelectorAll('.project-filter').forEach(function(btn){
+    var cat=btn.dataset.cat;
+    var count=cat==='all'?allCount:cachedProjects.filter(function(p){return catClass(p.category)===cat;}).length;
+    var labels={all:'전체',research:'연구',dev:'개발',admin:'관리',personal:'개인'};
+    btn.textContent=(labels[cat]||cat)+' ('+count+')';
+  });
+}
+
+var PAPER_GROUPS=[{k:'prep',label:'준비',stages:['idea','writing']},{k:'review',label:'심사',stages:['submitted','review']},{k:'done',label:'게재',stages:['accepted']},{k:'rejected',label:'리젝',stages:['rejected']}];
+function renderPapers(papers){
+  papers=papers||cachedPapers;
+  var statsEl=document.getElementById('paperStats');
+  if(statsEl){
+    var s='<span class="ps-item"><span class="ps-n">'+papers.length+'</span>편</span><span class="ps-sep"></span>';
+    PAPER_GROUPS.forEach(function(g){var c=papers.filter(function(p){return g.stages.indexOf(p.stage)>=0;}).length;s+='<span class="ps-item">'+g.label+' <span class="ps-n">'+c+'</span></span>';});
+    s+='<span class="ps-sep"></span><span class="add-btn" onclick="openNew(\'papers\')">+ 논문 추가</span>';
+    statsEl.innerHTML=s;
+  }
+  var el=document.getElementById('papersKanban');if(!el)return;
+  if(!papers.length){el.innerHTML='<div class="empty-state" style="width:100%;padding:2rem">논문이 없습니다. Notion Papers DB에 추가하세요.</div>';return;}
+  el.innerHTML=PAPER_GROUPS.map(function(g){
+    var col=papers.filter(function(p){return g.stages.indexOf(p.stage)>=0;});
+    return '<div class="papers-kanban-col"><div class="pk-header"><span class="pk-title">'+g.label+'</span><span class="pk-count">'+col.length+'</span></div>'+
+      (col.length?col.map(function(p){
+        return '<div class="paper-card stage-'+esc(p.stage)+'" onclick="openEditorFor(\'papers\',\''+p.id+'\')">'+
+          '<div class="paper-title">'+esc(p.title)+'</div>'+
+          '<div class="paper-meta" style="font-size:.68rem;color:var(--ink-muted);margin-top:.3rem">'+
+          (p.venue?'<span>'+esc(p.venue)+'</span> ':'')+(p.authors?'· '+esc(p.authors):'')+'</div>'+
+          (p.deadline?'<div style="font-size:.66rem;color:var(--warn);margin-top:.25rem">마감 '+esc(p.deadline)+'</div>':'')+
+          (p.link?'<a href="'+esc(p.link)+'" target="_blank" style="font-size:.66rem;color:var(--cat-research)">링크</a>':'')+
+        '</div>';
+      }).join(''):'<div class="empty-state" style="font-size:.72rem;padding:.5rem 0">-</div>')+
+    '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// Overview (all Notion + Google data) — override
+// ═══════════════════════════════════════════════════════════
+function ovSet(id, v){ var e = document.getElementById(id); if (e) e.textContent = v; }
+function ovMin(iso){ var d = new Date(iso); return d.getHours()*60 + d.getMinutes(); }
+function ovList(id, items, empty){
+  var el = document.getElementById(id); if (!el) return;
+  if (!items.length){ el.innerHTML = '<div class="empty-state">'+empty+'</div>'; return; }
+  el.innerHTML = '<ul class="widget-list">'+items.map(function(it){
+    return '<li'+(it.hi?' class="current-highlight"':'')+'><span class="time">'+esc(it.time||'')+'</span><span class="title">'+esc(it.title||'')+'</span></li>';
+  }).join('')+'</ul>';
+}
+async function loadCommonData(){ /* merged into loadOverview */ }
+
+async function loadOverview(){
+  var today = calFmtDate(new Date());
+  var tmrD = new Date(); tmrD.setDate(tmrD.getDate()+1); var tmr = calFmtDate(tmrD);
+  var wkD = new Date(); wkD.setDate(wkD.getDate()+7); var wkEnd = calFmtDate(wkD);
+
+  var res = await Promise.all([
+    fetchJSON('/api/notion/read?kind=tasks'),
+    fetchJSON('/api/notion/read?kind=habits'),
+    fetchJSON('/api/notion/read?kind=habit-log&from='+today+'&to='+today),
+    fetchJSON('/api/notion/read?kind=papers'),
+    fetchJSON('/api/google/calendar?days=1'),
+    fetchJSON('/api/google/calendar-range?start='+tmr+'&end='+tmr),
+    fetchJSON('/api/google/gmail?query=is:unread&max_results=5'),
+    fetchJSON('/api/google/gmail-unread')
+  ]);
+  var tasks = (res[0] && res[0].tasks) || [];
+  cachedNotionTasks = tasks;
+  var habits = (res[1] && res[1].habits) || [];
+  var todayLog = (res[2] && res[2].logs) || [];
+  var papers = (res[3] && res[3].papers) || [];
+  var gToday = (res[4] && res[4].events) || [];
+  var gTmr = (res[5] && res[5].events) || [];
+  var gmail = (res[6] && res[6].emails) || [];
+  var unread = (res[7] && res[7].unread) || 0;
+
+  // ── header stats + pills ──
+  var todayTasks = tasks.filter(function(t){ return !t.done && t.due_date === today; });
+  var weekTasks = tasks.filter(function(t){ return !t.done && t.due_date && t.due_date >= today && t.due_date < wkEnd; });
+  var doneCount = tasks.filter(function(t){ return t.done; }).length;
+  var undone = tasks.filter(function(t){ return !t.done; }).length;
+  var habDone = todayLog.filter(function(l){ return l.done; }).length;
+  ovSet('statInProgress', todayTasks.length);
+  ovSet('statVerifying', weekTasks.length);
+  ovSet('statDone', doneCount);
+  var sa = document.getElementById('statAgents'); if (sa) sa.innerHTML = habDone + ' <small>/ ' + habits.length + '</small>';
+  var p1 = document.getElementById('pillInProgress'); if (p1) p1.textContent = '미완료 ' + undone;
+  var p2 = document.getElementById('pillDueToday'); if (p2){ p2.textContent = '오늘 ' + todayTasks.length; p2.className = todayTasks.length > 0 ? 'pill danger' : 'pill'; }
+  var p3 = document.getElementById('pillAgents'); if (p3) p3.textContent = '습관 ' + habDone + '/' + habits.length;
+
+  // ── Widget 1: Today's Schedule (Google events + timed Notion tasks) ──
+  var sched = [];
+  gToday.forEach(function(e){ sched.push({ ord: e.all_day ? -1 : ovMin(e.start), time: e.all_day ? '종일' : shortTime(e.start), title: e.title }); });
+  tasks.filter(function(t){ return t.due_date === today && t.start_time && !t.done; }).forEach(function(t){ sched.push({ ord: calParseHM(t.start_time)*60, time: t.start_time, title: '· ' + t.title }); });
+  sched.sort(function(a,b){ return a.ord - b.ord; });
+  var nowMin = new Date().getHours()*60 + new Date().getMinutes();
+  ovList('widgetSchedule', sched.map(function(s){ return { time: s.time, title: s.title, hi: s.ord >= 0 && Math.abs(s.ord - nowMin) < 45 }; }), '오늘 일정이 없습니다');
+
+  // ── Widget 2: Upcoming Deadlines (tasks due ≤7d + paper deadlines) ──
+  var dl = [];
+  tasks.filter(function(t){ return !t.done && t.due_date && t.due_date >= today && t.due_date < wkEnd; }).forEach(function(t){ dl.push({ date: t.due_date, title: t.title }); });
+  papers.filter(function(p){ return p.deadline && p.deadline >= today; }).forEach(function(p){ dl.push({ date: p.deadline, title: '📄 ' + p.title }); });
+  dl.sort(function(a,b){ return a.date.localeCompare(b.date); });
+  ovList('widgetDeadlines', dl.slice(0,8).map(function(d){ return { time: d.date.slice(5), title: d.title }; }), '임박한 마감이 없습니다');
+
+  // ── Widget 3: Gmail (unread) ──
+  var gmEl = document.getElementById('widgetGmail');
+  if (gmEl){
+    if (!gmail.length){ gmEl.innerHTML = '<div class="empty-state">읽지 않은 메일 ' + unread + '건</div>'; }
+    else gmEl.innerHTML = '<div style="font-size:.7rem;color:var(--ink-muted);margin-bottom:.35rem">읽지 않음 ' + unread + '건</div><ul class="widget-list">' +
+      gmail.map(function(m){ var from = (m.from||'').replace(/<.*>/,'').trim(); return '<li><span class="title" style="font-weight:600">'+esc(m.subject||'(제목 없음)')+'</span><span class="time" style="max-width:38%;overflow:hidden;text-overflow:ellipsis">'+esc(from)+'</span></li>'; }).join('') + '</ul>';
+  }
+
+  // ── Widget 4: Recent Completions (done Notion tasks) ──
+  ovList('widgetCompletions', tasks.filter(function(t){ return t.done; }).slice(0,6).map(function(t){ return { time: '✓', title: t.title }; }), '완료된 할 일이 없습니다');
+
+  // ── Widget 5: Tomorrow Preview ──
+  var tm = [];
+  gTmr.forEach(function(e){ tm.push({ ord: e.all_day ? -1 : ovMin(e.start), time: e.all_day ? '종일' : shortTime(e.start), title: e.title }); });
+  tasks.filter(function(t){ return t.due_date === tmr && !t.done; }).forEach(function(t){ tm.push({ ord: t.start_time ? calParseHM(t.start_time)*60 : 9999, time: t.start_time || '-', title: '· ' + t.title }); });
+  tm.sort(function(a,b){ return a.ord - b.ord; });
+  ovList('widgetTomorrow', tm.map(function(t){ return { time: t.time, title: t.title }; }), '내일 일정이 없습니다');
+
+  // ── Widget 6: Today's Routine (habits) ──
+  var rEl = document.getElementById('widgetRoutine');
+  if (rEl){
+    if (!habits.length){ rEl.innerHTML = '<div class="empty-state">등록된 습관이 없습니다</div>'; }
+    else rEl.innerHTML = '<ul class="widget-list">' + habits.map(function(h){
+      var done = todayLog.some(function(l){ return l.done && l.habit_id.replace(/-/g,'') === h.id.replace(/-/g,''); });
+      return '<li><span class="time">' + (done ? '✓' : '○') + '</span><span class="title"' + (done ? ' style="color:var(--ink-muted);text-decoration:line-through"' : '') + '>' + esc(h.name) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Planner (Notion tasks + Google) — override, replaces daily_plan
+// ═══════════════════════════════════════════════════════════
+async function loadDaily(){
+  var target = new Date(); target.setDate(target.getDate() + plannerOffset);
+  var dateStr = calFmtDate(target);
+  var yD = new Date(target); yD.setDate(yD.getDate()-1); var yStr = calFmtDate(yD);
+  var tD = new Date(target); tD.setDate(tD.getDate()+1); var tStr = calFmtDate(tD);
+
+  var dateEl = document.getElementById('plannerDate');
+  if (dateEl) dateEl.textContent = formatDateKRFull(target) + ' 데일리';
+
+  var res = await Promise.all([
+    fetchJSON('/api/notion/read?kind=tasks'),
+    fetchJSON('/api/google/calendar-range?start='+dateStr+'&end='+dateStr)
+  ]);
+  var tasks = (res[0] && res[0].tasks) || [];
+  cachedNotionTasks = tasks;
+  var gEvents = ((res[1] && res[1].events) || []).filter(function(e){ return !e.all_day; });
+
+  // ── Focus: this day's not-done tasks, priority first ──
+  var prioRank = { '긴급':0, '높음':1, '보통':2, '낮음':3 };
+  var dayTasks = tasks.filter(function(t){ return !t.done && t.due_date === dateStr; })
+    .sort(function(a,b){ return (prioRank[a.priority]==null?4:prioRank[a.priority]) - (prioRank[b.priority]==null?4:prioRank[b.priority]); });
+  var focusEl = document.getElementById('focusList');
+  if (focusEl){
+    focusEl.innerHTML = dayTasks.length
+      ? dayTasks.slice(0,6).map(function(t){ return '<li>' + (t.priority ? '<span class="tt-prio p-'+t.priority+'" style="margin-right:.4rem">'+t.priority+'</span>' : '') + esc(t.title) + '</li>'; }).join('')
+      : '<li style="color:var(--ink-muted)">이 날 할 일이 없습니다</li>';
+  }
+
+  // ── Timeline: Notion time-blocks + Google events for the day ──
+  var schedule = [];
+  tasks.filter(function(t){ return t.due_date === dateStr && t.start_time && !t.done; }).forEach(function(t){
+    schedule.push({ id: t.id, time_start: t.start_time, time_end: t.end_time || '', title: t.title, category: (t.tags||[])[0] || '' });
+  });
+  gEvents.forEach(function(e){
+    var sd = new Date(e.start), ed = e.end ? new Date(e.end) : null;
+    var f = function(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); };
+    schedule.push({ time_start: f(sd), time_end: ed ? f(ed) : '', title: '📅 ' + e.title, category: '' });
+  });
+  renderPlannerTimeline({ schedule: schedule }, target);
+
+  // ── Memo (localStorage) ──
+  var memoEl = document.getElementById('plannerMemo');
+  if (memoEl){ memoEl.value = localStorage.getItem('koti-planner-memo-'+dateStr) || ''; memoEl.dataset.date = dateStr; }
+
+  // ── Yesterday: completed tasks / Tomorrow: upcoming tasks ──
+  var liRow = function(t){ return '<li><span class="time" style="font-family:var(--f-mono);font-size:.68rem;color:var(--ink-muted);min-width:44px">'+(t.start_time||'-')+'</span><span>'+esc(t.title)+'</span></li>'; };
+  var yEl = document.getElementById('yesterdayList');
+  if (yEl){
+    var yTasks = tasks.filter(function(t){ return t.due_date === yStr; });
+    yEl.innerHTML = yTasks.length ? yTasks.slice(0,5).map(liRow).join('') : '<li style="color:var(--ink-muted)">데이터 없음</li>';
+  }
+  var tEl = document.getElementById('tomorrowList');
+  if (tEl){
+    var tTasks = tasks.filter(function(t){ return t.due_date === tStr && !t.done; });
+    tEl.innerHTML = tTasks.length ? tTasks.slice(0,5).map(liRow).join('') : '<li style="color:var(--ink-muted)">데이터 없음</li>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Generic record editor (create / update / delete) for all DBs
+// ═══════════════════════════════════════════════════════════
+function escA(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+var EDIT_CFG = {
+  tasks: { title:'할 일', db:'tasks', fields:[
+    {k:'title',label:'제목',type:'text'},
+    {k:'listId',label:'리스트',type:'listselect',r:'listId'},
+    {k:'tags',label:'태그',type:'tags',opts:['긴급','회의','검토','루틴','집중']},
+    {k:'priority',label:'우선순위',type:'select',opts:['','긴급','높음','보통','낮음']},
+    {k:'dueDate',label:'마감일',type:'date',r:'due_date'},
+    {k:'startTime',label:'시작(HH:MM)',type:'text',r:'start_time',ph:'09:00'},
+    {k:'endTime',label:'종료(HH:MM)',type:'text',r:'end_time',ph:'10:00'},
+    {k:'recurrence',label:'반복',type:'select',opts:['','매일','매주','매월']},
+    {k:'note',label:'메모',type:'textarea'},
+  ]},
+  projects: { title:'프로젝트', db:'projects', fields:[
+    {k:'name',label:'이름',type:'text'},
+    {k:'category',label:'분류',type:'select',opts:['연구','개발','관리','개인']},
+    {k:'status',label:'상태',type:'select',opts:['planning','active','onhold','done']},
+    {k:'progress',label:'진행률(0-100)',type:'number'},
+    {k:'priority',label:'우선순위',type:'select',opts:['high','medium','low']},
+    {k:'tags',label:'태그',type:'tags',opts:['중요','외부','내부']},
+    {k:'startDate',label:'시작일',type:'date',r:'start_date'},
+    {k:'endDate',label:'종료일',type:'date',r:'end_date'},
+    {k:'description',label:'설명',type:'textarea'},
+  ]},
+  papers: { title:'논문', db:'papers', fields:[
+    {k:'title',label:'제목',type:'text'},
+    {k:'stage',label:'단계',type:'select',opts:['idea','writing','submitted','review','accepted','rejected']},
+    {k:'authors',label:'저자',type:'text'},
+    {k:'venue',label:'저널/학회',type:'text'},
+    {k:'deadline',label:'마감',type:'date'},
+    {k:'link',label:'링크',type:'text'},
+    {k:'note',label:'메모',type:'textarea'},
+  ]},
+  habits: { title:'습관', db:'habits', fields:[
+    {k:'name',label:'이름',type:'text'},
+    {k:'icon',label:'아이콘',type:'select',opts:['run','book','droplet','bulb','pen','dumbbell','moon','sun','heart','code']},
+    {k:'color',label:'색',type:'select',opts:['green','blue','amber','purple','red']},
+    {k:'freq',label:'빈도',type:'select',opts:['매일','주N회']},
+    {k:'goal',label:'주간 목표',type:'number'},
+    {k:'reminderTime',label:'알림(HH:MM)',type:'text',r:'reminder_time',ph:'06:00'},
+  ]},
+  lists: { title:'리스트', db:'lists', fields:[
+    {k:'name',label:'이름',type:'text'},
+    {k:'folder',label:'폴더',type:'select',opts:['업무','연구·개인','기타']},
+    {k:'color',label:'색',type:'select',opts:['blue','purple','amber','green','red','gray']},
+    {k:'sortOrder',label:'순서',type:'number',r:'sort_order'},
+  ]},
+};
+var edState = null;
+function openEditorFor(ent, id){
+  var arr = ({tasks:cachedNotionTasks,projects:cachedProjects,papers:cachedPapers,habits:cachedHabits,lists:cachedLists})[ent] || [];
+  openEditor(ent, arr.find(function(x){ return x.id === id; }));
+}
+function openNew(ent){ openEditor(ent, null); }
+function openEditor(ent, rec){
+  var cfg = EDIT_CFG[ent]; if (!cfg) return;
+  edState = { cfg:cfg, id: rec && rec.id, vals:{} };
+  cfg.fields.forEach(function(f){
+    var v = rec ? rec[f.r || f.k] : undefined;
+    edState.vals[f.k] = (v == null) ? (f.type === 'tags' ? [] : '') : v;
+  });
+  renderEditor();
+}
+function renderEditor(){
+  var cfg = edState.cfg;
+  var ov = document.getElementById('edOverlay');
+  if (!ov){ ov = document.createElement('div'); ov.id = 'edOverlay'; document.body.appendChild(ov); }
+  ov.className = 'ed-ov';
+  ov.onclick = function(e){ if (e.target === ov) closeEditor(); };
+  var rows = cfg.fields.map(function(f){
+    var v = edState.vals[f.k], inner;
+    if (f.type === 'textarea') inner = '<textarea rows="3" oninput="edSet(\''+f.k+'\',this.value)">'+esc(v||'')+'</textarea>';
+    else if (f.type === 'select') inner = '<select onchange="edSet(\''+f.k+'\',this.value)">'+f.opts.map(function(o){ return '<option value="'+escA(o)+'"'+(o===v?' selected':'')+'>'+(o===''?'(없음)':esc(o))+'</option>'; }).join('')+'</select>';
+    else if (f.type === 'listselect'){ var opts=[{id:'',name:'(없음)'}].concat(cachedLists); inner='<select onchange="edSet(\''+f.k+'\',this.value)">'+opts.map(function(o){ return '<option value="'+escA(o.id)+'"'+(o.id===v?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select>'; }
+    else if (f.type === 'tags') inner = '<div class="ed-tags">'+f.opts.map(function(o){ var on=(v||[]).indexOf(o)>=0; return '<span class="ed-tag'+(on?' on':'')+'" onclick="edToggleTag(\''+f.k+'\',\''+o+'\')">'+esc(o)+'</span>'; }).join('')+'</div>';
+    else if (f.type === 'number') inner = '<input type="number" value="'+escA(v)+'" oninput="edSet(\''+f.k+'\',this.value)">';
+    else if (f.type === 'date') inner = '<input type="date" value="'+escA((v||'').slice(0,10))+'" oninput="edSet(\''+f.k+'\',this.value)">';
+    else inner = '<input type="text" value="'+escA(v||'')+'"'+(f.ph?' placeholder="'+escA(f.ph)+'"':'')+' oninput="edSet(\''+f.k+'\',this.value)">';
+    return '<div class="ed-f"><label>'+esc(f.label)+'</label>'+inner+'</div>';
+  }).join('');
+  ov.innerHTML = '<div class="ed-card"><div class="ed-head"><h3>'+esc(cfg.title)+(edState.id?' 편집':' 추가')+'</h3><button class="ed-x" onclick="closeEditor()" aria-label="닫기">×</button></div>'+
+    '<div class="ed-body">'+rows+'</div>'+
+    '<div class="ed-foot">'+(edState.id?'<button class="ed-btn del" onclick="edDelete()">삭제</button>':'')+'<span class="sp"></span><button class="ed-btn" onclick="closeEditor()">취소</button><button class="ed-btn pri" onclick="edSave()">저장</button></div></div>';
+}
+function closeEditor(){ var ov=document.getElementById('edOverlay'); if(ov) ov.remove(); edState=null; }
+function edSet(k,v){ if(edState) edState.vals[k]=v; }
+function edToggleTag(k,o){ if(!edState)return; var a=edState.vals[k]||[]; var i=a.indexOf(o); if(i>=0)a.splice(i,1); else a.push(o); edState.vals[k]=a; renderEditor(); }
+async function edSave(){
+  if(!edState)return; var cfg=edState.cfg, id=edState.id;
+  var fields={};
+  cfg.fields.forEach(function(f){ var v=edState.vals[f.k]; if(f.type==='number') v=(v===''||v==null)?null:Number(v); fields[f.k]=v; });
+  try{
+    if(id) await ttWrite('/api/notion/write',{action:'update',db:cfg.db,id:id,fields:fields});
+    else await ttWrite('/api/notion/write',{action:'create',db:cfg.db,fields:fields});
+    ttToast('저장됨'); closeEditor(); loadTabData(currentTab);
+  }catch(e){ ttToast('저장 실패: '+e.message); }
+}
+async function edDelete(){
+  if(!edState||!edState.id)return;
+  if(!confirm('정말 삭제할까요? (Notion에서 보관 처리됩니다)'))return;
+  try{ await ttWrite('/api/notion/write',{action:'archive',id:edState.id}); ttToast('삭제됨'); closeEditor(); loadTabData(currentTab); }
+  catch(e){ ttToast('삭제 실패: '+e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Planner timeline: drag to move / resize task blocks — override
+// ═══════════════════════════════════════════════════════════
+var PL_H0 = 6, PL_H1 = 24, PL_ROW = 60;
+function renderPlannerTimeline(plan, targetDate){
+  var grid = document.getElementById('plannerTimeline'); if (!grid) return;
+  var html = '';
+  for (var h = PL_H0; h <= PL_H1; h++) html += '<div class="timeline-hour" data-hour="'+h+'"><span class="timeline-hour-label">'+('0'+h).slice(-2)+':00</span><div class="timeline-hour-content"></div></div>';
+  html += '<div id="plLayer" style="position:absolute;left:49px;right:4px;top:0;bottom:0;pointer-events:none"></div>';
+  grid.innerHTML = html;
+  var layer = document.getElementById('plLayer');
+  ((plan && plan.schedule) || []).forEach(function(s){
+    var sm = parseTimeToMin(s.time_start); if (sm == null) return;
+    var em = parseTimeToMin(s.time_end || ''); if (em == null || em <= sm) em = sm + 30;
+    var top = ((sm/60) - PL_H0) * PL_ROW + 1, hgt = Math.max(24, ((em-sm)/60) * PL_ROW - 2);
+    var cc = catClass(s.category), editable = !!s.id;
+    var b = document.createElement('div');
+    b.className = 'time-block' + (cc ? ' cat-'+cc : '');
+    b.style.cssText = 'position:absolute;left:0;right:0;top:'+top+'px;height:'+hgt+'px;pointer-events:auto;' + (editable ? 'cursor:grab;' : 'opacity:.8;cursor:default;');
+    b.innerHTML = '<div class="time-block-title">'+esc(s.title)+'</div><div class="time-block-time">'+(s.time_start||'')+(s.time_end?' - '+s.time_end:'')+'</div>' + (editable ? '<div class="cal-resize" onmousedown="plResizeStart(event,\''+s.id+'\')" title="드래그로 종료시간"></div>' : '');
+    if (editable){ b.setAttribute('data-id', s.id); b.onmousedown = function(e){ if (e.target.classList.contains('cal-resize')) return; plMoveStart(e, s.id); }; }
+    layer.appendChild(b);
+  });
+  var now = new Date();
+  if (calFmtDate(now) === calFmtDate(targetDate)){
+    var nm = now.getHours()*60 + now.getMinutes();
+    if (nm >= PL_H0*60 && nm <= PL_H1*60){ var line = document.createElement('div'); line.className = 'current-time-line'; line.style.cssText = 'position:absolute;left:0;right:0;top:'+(((nm/60)-PL_H0)*PL_ROW)+'px'; layer.appendChild(line); }
+  }
+}
+var plDrag = null;
+function plSnapMin(clientY){ var g = document.getElementById('plannerTimeline'); var top = g.getBoundingClientRect().top; var min = ((clientY - top)/PL_ROW + PL_H0) * 60; return Math.max(PL_H0*60, Math.min(PL_H1*60, Math.round(min/30)*30)); }
+function plFmt(min){ var h = Math.floor(min/60), m = min % 60; return ('0'+h).slice(-2)+':'+('0'+m).slice(-2); }
+function plMoveStart(e, id){
+  e.preventDefault();
+  var blk = e.currentTarget, t = cachedNotionTasks.find(function(x){ return x.id === id; }); if (!t) return;
+  var sm = parseTimeToMin(t.start_time), em = parseTimeToMin(t.end_time || '');
+  plDrag = { id:id, blk:blk, mode:'move', start:sm, dur:(em != null && em > sm) ? em - sm : 30 };
+  document.addEventListener('mousemove', plMoveMove); document.addEventListener('mouseup', plMoveEnd);
+  document.body.style.userSelect = 'none'; blk.style.cursor = 'grabbing';
+}
+function plMoveMove(e){
+  if (!plDrag || plDrag.mode !== 'move') return;
+  plDrag.start = Math.min(plSnapMin(e.clientY), PL_H1*60 - plDrag.dur);
+  plDrag.blk.style.top = (((plDrag.start/60) - PL_H0) * PL_ROW + 1) + 'px';
+  var tl = plDrag.blk.querySelector('.time-block-time'); if (tl) tl.textContent = plFmt(plDrag.start) + ' - ' + plFmt(plDrag.start + plDrag.dur);
+}
+async function plMoveEnd(){
+  document.removeEventListener('mousemove', plMoveMove); document.removeEventListener('mouseup', plMoveEnd);
+  document.body.style.userSelect = ''; var d = plDrag; plDrag = null; if (!d) return;
+  var s = plFmt(d.start), en = plFmt(d.start + d.dur);
+  try{ await ttWrite('/api/notion/write',{action:'task-update',id:d.id,startTime:s,endTime:en}); ttToast('이동 '+s); var t = cachedNotionTasks.find(function(x){ return x.id === d.id; }); if (t){ t.start_time = s; t.end_time = en; } }
+  catch(err){ ttToast('실패: '+err.message); loadDaily(); }
+}
+function plResizeStart(e, id){
+  e.preventDefault(); e.stopPropagation();
+  var blk = e.target.closest('.time-block'), t = cachedNotionTasks.find(function(x){ return x.id === id; }); if (!t) return;
+  plDrag = { id:id, blk:blk, mode:'resize', start:parseTimeToMin(t.start_time), end:null };
+  document.addEventListener('mousemove', plResizeMove); document.addEventListener('mouseup', plResizeEnd);
+  document.body.style.userSelect = 'none';
+}
+function plResizeMove(e){
+  if (!plDrag || plDrag.mode !== 'resize') return;
+  var em = Math.max(plDrag.start + 30, plSnapMin(e.clientY)); plDrag.end = em;
+  plDrag.blk.style.height = Math.max(24, ((em - plDrag.start)/60) * PL_ROW - 2) + 'px';
+  var tl = plDrag.blk.querySelector('.time-block-time'); if (tl) tl.textContent = plFmt(plDrag.start) + ' - ' + plFmt(em);
+}
+async function plResizeEnd(){
+  document.removeEventListener('mousemove', plResizeMove); document.removeEventListener('mouseup', plResizeEnd);
+  document.body.style.userSelect = ''; var d = plDrag; plDrag = null; if (!d || d.end == null) return;
+  var en = plFmt(d.end);
+  try{ await ttWrite('/api/notion/write',{action:'task-update',id:d.id,endTime:en}); ttToast('종료 '+en); var t = cachedNotionTasks.find(function(x){ return x.id === d.id; }); if (t) t.end_time = en; }
+  catch(err){ ttToast('실패: '+err.message); loadDaily(); }
+}
 </script>
 </body>
 </html>
