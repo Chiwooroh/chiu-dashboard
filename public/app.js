@@ -252,7 +252,7 @@ function renderWeek() {
   $("#weekTitle").textContent = `주간 일정 · ${md(ws.toISOString())}–${md(new Date(we - DAY).toISOString())}`;
   $("#wkPrev").disabled = weekOffset <= -1; $("#wkNext").disabled = weekOffset >= 3;
   if (!DATA.calendar) { $("#week").parentElement.innerHTML = `<div id="week">${empty("Google 캘린더가 아직 연결되지 않았어요", "⚙︎ 설정에서 iCal 비공개 주소를 붙여 넣어 주세요.")}</div>`; return; }
-  const ST = 5, EN = 23, H = 30, todayY = ymd(new Date());
+  const ST = 5, EN = 23, H = 56, todayY = ymd(new Date());
   const days = Array.from({ length: 7 }, (_, i) => new Date(ws.getTime() + i * DAY));
   let g = '<div class="wkh"></div>' + days.map((d) => { const kd = k(d); return `<div class="wkh ${ymd(d) === todayY ? "today" : ""}">${WD[kd.getUTCDay()]}<small>${kd.getUTCMonth() + 1}/${kd.getUTCDate()}</small></div>`; }).join("");
   g += '<div class="wkt" style="height:auto;padding-top:5px">종일</div>' + days.map((d) => { const y = ymd(d); return `<div class="wkall">${DATA.events.filter((e) => e.allDay && y >= ymd(e.start) && y < ymd(e.end)).map((e) => `<div class="wkev ${e.kind}" data-tip="${esc(e.title)}">${esc(e.title)}</div>`).join("")}</div>`; }).join("");
@@ -268,7 +268,7 @@ function renderWeek() {
     const cell = wk.querySelector(`.wkc[data-d="${i}"][data-h="${Math.floor(top)}"]`); if (!cell) continue;
     const el = document.createElement("div"); el.className = "wkev " + e.kind;
     el.style.top = (top % 1) * H + 2 + "px"; el.style.height = Math.max(16, (bot - top) * H - 4) + "px";
-    el.innerHTML = esc(e.title) + (bot - top >= 1.5 && e.location ? `<small>${esc(e.location)}</small>` : "");
+    el.innerHTML = (bot - top >= 0.75 ? `<small>${hm(e.start)}–${hm(e.end)}</small>` : "") + esc(e.title) + (bot - top >= 1.5 && e.location ? `<small>${esc(e.location)}</small>` : "");
     el.dataset.tip = `${hm(e.start)}–${hm(e.end)} ${e.title}${e.location ? " · " + e.location : ""}`;
     cell.appendChild(el);
   }
