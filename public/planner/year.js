@@ -22,12 +22,18 @@ export function renderYear(el, S, ui) {
       if (k === ui.sel) cls.push('sel');
       if (prev && prev[0] <= k && k <= prev[1]) cls.push('pv');
 
-      const tapes = tapesOn(S, k).slice(0, 2).map((t, i) =>
-        `<i class="tape" style="--c:${t.color};--i:${i}">${k === t.start || d === 1 ? `<em>${esc(t.label)}</em>` : ''}</i>`).join('');
+      const on = tapesOn(S, k);
+      // filled periods paint the whole cell (first one wins); the rest stay thin bars
+      const fill = on.find((t) => t.fill);
+      if (fill) cls.push('filled');
+      const head = (t) => k === t.start || d === 1;
+      const fillLbl = fill && head(fill) ? `<em class="flbl">${esc(fill.label)}</em>` : '';
+      const tapes = on.filter((t) => t !== fill).slice(0, 2).map((t, i) =>
+        `<i class="tape ${t.gcal ? 'gcal' : ''}" style="--c:${t.color};--i:${i}">${head(t) ? `<em>${esc(t.label)}</em>` : ''}</i>`).join('');
       const marks = (S.marks[k] || []).map((id) => hab[id] ? `<b style="color:${hab[id].color}">${hab[id].sym}</b>` : '').join('');
       const memo = S.memos[k];
-      const title = [k, WD[wd], hol, memo].filter(Boolean).join(' · ');
-      out.push(`<div class="${cls.join(' ')}" data-date="${k}" title="${esc(title)}">${tapes}<span class="marks">${marks}</span>${memo ? '<span class="memo-dot"></span>' : ''}</div>`);
+      const title = [k, WD[wd], hol, ...on.map((t) => (t.time ? t.time + ' ' : '') + t.label), memo].filter(Boolean).join(' · ');
+      out.push(`<div class="${cls.join(' ')}" data-date="${k}" title="${esc(title)}"${fill ? ` style="--fc:${fill.color}"` : ''}>${fillLbl}${tapes}<span class="marks">${marks}</span>${memo ? '<span class="memo-dot"></span>' : ''}</div>`);
     }
   }
   out.push('</div>');

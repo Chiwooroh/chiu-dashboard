@@ -141,3 +141,25 @@
   body.pl-printing .pl-board{border:0;box-shadow:none;padding:0;overflow:visible}
   body.pl-printing .pl .yg{min-width:0}
 }
+
+/* ---- filled periods, Google Calendar overlay, period dialog, sync status ---- */
+.pl .yg-cell.filled{background:color-mix(in oklch,var(--fc) 42%,var(--surface))}
+.pl .yg-cell.filled:hover{background:color-mix(in oklch,var(--fc) 55%,var(--surface))}
+.pl .yg-cell .flbl{position:absolute;left:2px;top:1px;z-index:3;font-style:normal;font-size:10px;font-weight:800;line-height:12px;white-space:nowrap;color:var(--fg);background:color-mix(in oklch,var(--fc) 30%,var(--surface));padding:0 3px;border-radius:2px;pointer-events:none}
+.pl .yg-cell.filled .marks{inset:13px 1px 1px}
+.pl .tape.gcal{height:5px;background:color-mix(in oklch,var(--c) 70%,transparent);border-radius:3px}
+.pl .mv-cell.filled{background:color-mix(in oklch,var(--fc) 30%,var(--surface));border-color:color-mix(in oklch,var(--fc) 60%,var(--line))}
+.pl .mtape.fl{background:color-mix(in oklch,var(--c) 70%,var(--surface))}
+.pl .mtape.gcal{background:none;border-left:3px solid var(--c);border-radius:0;font-weight:600;color:var(--fg-2)}
+.pl .mtape.gcal.fl{background:color-mix(in oklch,var(--c) 25%,transparent);color:var(--fg)}
+.pl-check{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;margin:4px 0}
+.pl-check small{color:var(--muted)}
+.pl-check input{accent-color:var(--pl-acc)}
+.pl-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pl-dates label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.pl-dlg input[type=date]{font-family:var(--mono)}
+.pl-dlg #pl-label{margin-bottom:6px}
+.pl-err{color:var(--late);font-size:12.5px;min-height:1em}
+.pl-sync{font-size:12px;color:var(--muted);white-space:nowrap}
+.pl-sync[data-state=offline],.pl-sync[data-state=error]{color:var(--late)}
+.pl-dtape .pl-sm+.pl-sm{margin-left:-4px}

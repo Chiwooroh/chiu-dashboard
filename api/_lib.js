@@ -266,4 +266,4 @@ function parseICS(text, from, to) {
     .sort((a, b) => a.start.localeCompare(b.start));
 }
 
-module.exports = { setupCode, DB, TZ, send, readJson, notion, queryAll, flat, getSettings, saveSettings, hashPassword, checkPassword, encrypt, decrypt, makeSession, clearSession, authed, parseICS };
+module.exports = { setupCode, DB, SETTINGS_PAGE, TZ, send, readJson, notion, queryAll, flat, getSettings, saveSettings, hashPassword, checkPassword, encrypt, decrypt, makeSession, clearSession, authed, parseICS };

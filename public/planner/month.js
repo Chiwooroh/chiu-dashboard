@@ -24,9 +24,12 @@ export function renderMonth(el, S, ui) {
     if (k === today) cls.push('today');
     if (k === ui.sel) cls.push('sel');
     if (prev && prev[0] <= k && k <= prev[1]) cls.push('pv');
-    const tapes = tapesOn(S, k).map((t) => `<i class="mtape" style="--c:${t.color}">${esc(t.label)}</i>`).join('');
+    const on = tapesOn(S, k);
+    const fill = on.find((t) => t.fill);
+    if (fill) cls.push('filled');
+    const tapes = on.map((t) => `<i class="mtape ${t === fill ? 'fl' : ''} ${t.gcal ? 'gcal' : ''}" style="--c:${t.color}">${t.time ? `<span class="mono">${t.time}</span> ` : ''}${esc(t.label)}</i>`).join('');
     const marks = (S.marks[k] || []).map((id) => hab[id] ? `<b style="color:${hab[id].color}">${hab[id].sym}</b>` : '').join('');
-    out.push(`<div class="${cls.join(' ')}" data-date="${k}">
+    out.push(`<div class="${cls.join(' ')}" data-date="${k}"${fill ? ` style="--fc:${fill.color}"` : ''}>
       <div class="mv-day"><span class="mono">${d}</span>${hol ? `<small>${hol}</small>` : ''}<span class="marks">${marks}</span></div>
       ${tapes}${S.memos[k] ? `<p class="mv-memo">${esc(S.memos[k])}</p>` : ''}</div>`);
   }
