@@ -164,3 +164,4 @@
 .pl-sync[data-state=offline],.pl-sync[data-state=error]{color:var(--late)}
 .pl-dtape .pl-sm+.pl-sm{margin-left:-4px}
 .pl-hint[data-state=error]{color:var(--late)} .pl-hint[data-state=ok]{color:var(--fg-2)} #pl-gcal-btn{margin-top:4px}
+.pl-dlg input[type=checkbox]{width:auto;padding:0;margin:0;flex:none}
