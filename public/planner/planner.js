@@ -1,13 +1,11 @@
 // 한 해 플래너 — mounted as the "플래너" tab of Chiu Research Desk.
 // Source of truth: Notion (/api/planner). localStorage (chiu-planner:v1) is only an offline cache.
-// Google Calendar events (/api/calendar) are shown read-only on top of the planner's own periods.
+// Periods (기간 입력) are mirrored to Google Calendar as all-day events by the server on every save.
 import { load, save, defaults, validate, PALETTE, SYMBOLS } from './store.js';
 import { renderYear } from './year.js';
 import { renderMonth } from './month.js';
 import { renderStats } from './stats.js';
 import { sortPair, tapesOn, esc, fmtLong, fmtShort, todayKey, key, daysIn, rangeKeys } from './date.js';
-
-const GCAL_COLOR = 'var(--proj)';
 
 const TEMPLATE = `
 <div class="pl-top">
@@ -40,8 +38,8 @@ const TEMPLATE = `
     <div id="pl-tools" class="pl-tools"></div>
     <p id="pl-hint" class="pl-hint"></p>
     <h3>Google 캘린더</h3>
-    <label class="pl-check"><input type="checkbox" id="pl-gcal"> 일정 겹쳐 보기</label>
-    <p id="pl-gcal-msg" class="pl-hint"></p>
+    <p id="pl-gcal-msg" class="pl-hint">확인 중…</p>
+    <button class="btn ghost pl-sm" id="pl-gcal-btn" hidden></button>
     <h3>나의 스티커</h3>
     <div id="pl-habit-edit"></div>
     <p class="pl-hint">기록은 Notion(설정 페이지 › Planner Data)에 저장돼 어느 기기에서든 이어집니다.</p>
@@ -74,7 +72,7 @@ export function mountPlanner(root) {
   root.innerHTML = TEMPLATE;
 
   let S = load();
-  if (S.showCal === undefined) S.showCal = true;
+  delete S.showCal;
   const now = new Date();
   const ui = { view: 'year', tool: 'select', sel: null, month: S.year === now.getFullYear() ? now.getMonth() : 0, preview: null };
   const $ = (s) => root.querySelector(s);
@@ -101,8 +99,8 @@ export function mountPlanner(root) {
       const j = await r.json();
       sync.remote = true;
       if (j.data) {
-        S = validate(j.data); if (S.showCal === undefined) S.showCal = true;
-        save(S); setSync('saved', j.updatedAt); renderAll();
+        S = validate(j.data); delete S.showCal;
+        save(S); setSync('saved', j.updatedAt); showGcal(j.gcal); renderAll();
       } else {
         await cloudSave(); // first run: move this browser's data up to Notion
       }
@@ -115,7 +113,7 @@ export function mountPlanner(root) {
       const r = await fetch('/api/planner', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: S }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || r.status);
-      sync.dirty = false; setSync('saved', j.updatedAt);
+      sync.dirty = false; setSync('saved', j.updatedAt); showGcal(j.gcal);
     } catch { setSync('error'); sync.timer = setTimeout(cloudSave, 15000); }
   }
   const persist = () => {
@@ -133,35 +131,38 @@ export function mountPlanner(root) {
     } else if (document.visibilityState === 'visible' && sync.remote && visible()) cloudLoad();
   });
 
-  /* ---------- Google Calendar (read-only overlay) ---------- */
-  const cal = { byYear: {}, loading: null };
-  async function loadCal() {
-    const y = S.year;
-    if (!S.showCal || cal.byYear[y] || cal.loading === y) return;
-    cal.loading = y; $('#pl-gcal-msg').textContent = '불러오는 중…';
-    try {
-      const r = await fetch(`/api/calendar?year=${y}`, { credentials: 'same-origin' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || r.status);
-      if (!j.calendar) { $('#pl-gcal-msg').textContent = '대시보드 ⚙︎ 설정에서 iCal 비공개 주소를 넣으면 연결됩니다.'; return; }
-      cal.byYear[y] = j.events.map((e) => {
-        const start = localKey(e.start), end = localKey(new Date(e.end).getTime() - 1);
-        return { id: `g:${e.id}:${e.start}`, gcal: true, start, end: end < start ? start : end, label: e.title, color: GCAL_COLOR,
-          fill: e.allDay && end > start, time: e.allDay ? '' : hm(e.start), location: e.location };
-      });
-      $('#pl-gcal-msg').textContent = `${y}년 일정 ${cal.byYear[y].length}개 · 읽기 전용 (수정은 Google 캘린더에서)`;
-      renderMain(); renderDetail();
-    } catch (err) { $('#pl-gcal-msg').textContent = `불러오지 못했어요 (${err.message})`; }
-    finally { cal.loading = null; }
+  /* ---------- Google Calendar (periods → all-day events) ---------- */
+  const g = { connected: false };
+  function showGcal(r) {
+    const el = $('#pl-gcal-msg');
+    if (!g.connected) return;
+    if (!r) el.textContent = '연결됨 · 기간이 종일 일정으로 들어갑니다.';
+    else if (!r.ok) { el.textContent = `⚠ 캘린더 반영 실패: ${r.error}`; el.dataset.state = 'error'; return; }
+    else {
+      const n = [r.created && `추가 ${r.created}`, r.updated && `수정 ${r.updated}`, r.deleted && `삭제 ${r.deleted}`].filter(Boolean).join(' · ');
+      el.textContent = `연결됨 · 기간 → 종일 일정${n ? ` (방금 ${n})` : ''}`;
+    }
+    el.dataset.state = 'ok';
   }
-  // planner periods + calendar events, for rendering only
-  const view = () => (S.showCal && cal.byYear[S.year] ? { ...S, tapes: [...S.tapes, ...cal.byYear[S.year]] } : S);
+  async function gcalStatus() {
+    const el = $('#pl-gcal-msg'), btn = $('#pl-gcal-btn');
+    const m = document.cookie.match(/g_msg=([^;]+)/);
+    if (m) { alert(decodeURIComponent(m[1])); document.cookie = 'g_msg=; Path=/; Max-Age=0'; }
+    try {
+      const r = await fetch('/api/google?status=1', { credentials: 'same-origin' });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status);
+      g.connected = j.connected; btn.hidden = !j.configured;
+      if (!j.configured) el.textContent = '서버에 Google OAuth 클라이언트가 아직 설정되지 않았어요.';
+      else if (j.connected) { showGcal(null); btn.textContent = '연결 해제'; btn.dataset.act = 'gdisconnect'; }
+      else { el.textContent = '연결하면 ＋기간 입력으로 넣은 기간이 Google 캘린더에 종일 일정으로 들어갑니다.'; btn.textContent = 'Google 캘린더 연결'; btn.dataset.act = 'gconnect'; }
+    } catch { el.textContent = '서버 연결 안 됨'; btn.hidden = true; }
+  }
 
   /* ---------- render ---------- */
   function renderMain() {
     board.classList.toggle('painting', ui.tool !== 'select');
-    if (ui.view === 'year') renderYear(board, view(), ui);
-    else if (ui.view === 'month') renderMonth(board, view(), ui);
+    if (ui.view === 'year') renderYear(board, S, ui);
+    else if (ui.view === 'month') renderMonth(board, S, ui);
     else renderStats(board, S);
   }
 
@@ -178,7 +179,6 @@ export function mountPlanner(root) {
       select: '날짜를 누르면 오른쪽에서 메모·스티커를 편집합니다.',
       tape: '시작일에서 종료일까지 끌면 기간 입력 창이 열립니다.',
     }[ui.tool] || '날짜를 누르거나 끌어서 스티커를 붙입니다. 다시 누르면 떼어집니다.';
-    $('#pl-gcal').checked = !!S.showCal;
   }
 
   function renderHabits() {
@@ -196,8 +196,7 @@ export function mountPlanner(root) {
   function renderDetail() {
     const el = $('#pl-detail');
     if (!ui.sel) { el.innerHTML = `<div class="pl-empty">날짜를 선택하면<br>여기서 기록을 편집할 수 있어요.</div>`; return; }
-    const k = ui.sel, marks = S.marks[k] || [], all = tapesOn(view(), k);
-    const own = all.filter((t) => !t.gcal), ev = all.filter((t) => t.gcal);
+    const k = ui.sel, marks = S.marks[k] || [], own = tapesOn(S, k);
     el.innerHTML = `
       <h2>${fmtLong(k)}</h2>
       <div class="pl-chips">${S.habits.map((h) =>
@@ -209,9 +208,7 @@ export function mountPlanner(root) {
         <div class="pl-dtape" style="--c:${t.color}"><i></i><span>${esc(t.label)}<small class="num">${fmtShort(t.start)}–${fmtShort(t.end)} · ${t.fill ? '가득' : '띠'}</small></span>
         <button class="btn ghost pl-sm" data-filltape="${t.id}" title="가득 채우기 ↔ 얇은 띠">${t.fill ? '띠로' : '채우기'}</button>
         <button class="btn ghost pl-sm" data-deltape="${t.id}">삭제</button></div>`).join('')
-        : `<p class="meta">＋ 기간 입력으로 학회·출장 같은 기간을 붙여 보세요.</p>`}
-      ${ev.length ? `<div class="pl-lbl">Google 캘린더</div>${ev.map((t) => `
-        <div class="pl-dtape" style="--c:${t.color}"><i></i><span>${esc(t.label)}<small class="num">${t.time || (t.start === t.end ? '종일' : `${fmtShort(t.start)}–${fmtShort(t.end)}`)}${t.location ? ' · ' + esc(t.location) : ''}</small></span></div>`).join('')}` : ''}`;
+        : `<p class="meta">＋ 기간 입력으로 학회·출장 같은 기간을 붙여 보세요.</p>`}`;
   }
 
   function renderHeader() {
@@ -292,7 +289,7 @@ export function mountPlanner(root) {
       const y = Number(start.slice(0, 4)); // jump to the period's year
       if (y !== S.year) S.year = y;
       ui.month = Number(start.slice(5, 7)) - 1; ui.sel = start;
-      persist(); renderHeader(); loadCal();
+      persist(); renderHeader()
     }
     ui.preview = null; dlg.returnValue = '';
     renderMain(); renderDetail();
@@ -315,7 +312,6 @@ export function mountPlanner(root) {
   });
 
   /* ---------- side panel ---------- */
-  $('#pl-gcal').addEventListener('change', (e) => { S.showCal = e.target.checked; persist(); renderMain(); renderDetail(); loadCal(); });
   $('#pl-habit-edit').addEventListener('input', (e) => {
     const row = e.target.closest('.pl-hrow'); if (!row) return;
     S.habits[row.dataset.i][e.target.dataset.f] = e.target.value;
@@ -342,17 +338,23 @@ export function mountPlanner(root) {
     }
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
+    if (act === 'gconnect') { (sync.dirty ? cloudSave() : Promise.resolve()).then(() => { location.href = '/api/google?start=1'; }); return; }
+    if (act === 'gdisconnect') {
+      if (!confirm('Google 캘린더 연결을 해제할까요? 이미 들어간 일정은 그대로 남습니다.')) return;
+      fetch('/api/google', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{"action":"disconnect"}' }).then(gcalStatus);
+      return;
+    }
     if (act === 'period') { const d = ui.sel || todayKey(); openPeriodDialog([d, d], true); }
-    if (act === 'yprev' || act === 'ynext') { S.year += act === 'yprev' ? -1 : 1; ui.sel = null; persist(); renderAll(); loadCal(); }
+    if (act === 'yprev' || act === 'ynext') { S.year += act === 'yprev' ? -1 : 1; ui.sel = null; persist(); renderAll() }
     if (act === 'mprev' || act === 'mnext') {
       const y0 = S.year;
       ui.month += act === 'mprev' ? -1 : 1;
       if (ui.month < 0) { ui.month = 11; S.year--; } else if (ui.month > 11) { ui.month = 0; S.year++; }
       if (S.year !== y0) persist();
-      renderAll(); loadCal();
+      renderAll()
     }
     if (act === 'today') {
-      S.year = now.getFullYear(); ui.month = now.getMonth(); ui.sel = todayKey(); persist(); renderAll(); loadCal();
+      S.year = now.getFullYear(); ui.month = now.getMonth(); ui.sel = todayKey(); persist(); renderAll()
       root.querySelector('.today')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
   });
@@ -374,12 +376,12 @@ export function mountPlanner(root) {
     }
     if (a === 'reset') {
       if (!confirm('플래너 기록을 모두 지울까요? Notion 저장본도 함께 지워집니다. (내보내기로 백업 먼저 권장)')) return;
-      S = { ...defaults(S.year), showCal: S.showCal }; persist(); ui.sel = null; renderAll();
+      S = defaults(S.year); persist(); ui.sel = null; renderAll();
     }
   });
   $('#pl-file').addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { S = validate(JSON.parse(await f.text())); persist(); ui.sel = null; renderAll(); loadCal(); }
+    try { S = validate(JSON.parse(await f.text())); persist(); ui.sel = null; renderAll() }
     catch (err) { alert(`가져오기 실패: ${err.message}`); }
     e.target.value = '';
   });
@@ -411,5 +413,5 @@ export function mountPlanner(root) {
   });
 
   renderAll();
-  cloudLoad().finally(loadCal);
+  gcalStatus().then(cloudLoad);
 }

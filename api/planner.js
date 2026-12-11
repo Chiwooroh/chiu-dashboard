@@ -1,6 +1,7 @@
 // Planner data stored in Notion so it survives across devices.
 // Lives in a child page "Planner Data" under the dashboard settings page, as readable JSON in a code block.
 const L = require("./_lib");
+const G = require("./_google");
 
 const TITLE = "Planner Data";
 const CHUNK = 1900, MAX_PARTS = 100; // Notion: ≤2000 chars per text object, ≤100 objects per block
@@ -32,7 +33,16 @@ module.exports = async (req, res) => {
       const raw = b ? b.code.rich_text.map((t) => t.plain_text).join("") : "";
       let doc = null;
       try { doc = raw ? JSON.parse(raw) : null; } catch { doc = null; }
-      return L.send(res, 200, { data: doc?.data ?? null, updatedAt: doc?.updatedAt ?? null });
+      let data = doc?.data ?? null, updatedAt = doc?.updatedAt ?? null, gcal = null;
+      // pick up edits/deletions made in Google Calendar to planner periods
+      if (data) {
+        try {
+          const r = await G.pull(data.tapes || []);
+          if (r.changed) { data = { ...data, tapes: r.tapes }; updatedAt = await write(pageId, data); }
+          gcal = { ok: true };
+        } catch (e) { gcal = { ok: false, error: e.message }; }
+      }
+      return L.send(res, 200, { data, updatedAt, gcal });
     }
 
     if (req.method !== "PUT") return L.send(res, 405, { error: "method" });
@@ -41,10 +51,19 @@ module.exports = async (req, res) => {
     if (!d || typeof d !== "object" || !Array.isArray(d.habits) || !Array.isArray(d.tapes) || typeof d.marks !== "object" || typeof d.memos !== "object") {
       return L.send(res, 400, { error: "플래너 데이터 형식이 아니에요." });
     }
+    let gcal = null;
+    try { const n = await G.push(d.tapes); gcal = n ? { ok: true, ...n } : null; } catch (e) { gcal = { ok: false, error: e.message }; }
+    const updatedAt = await write(pageId, d);
+    return L.send(res, 200, { ok: true, updatedAt, gcal, synced: d.tapes.filter((t) => t.synced).map((t) => t.id) });
+  } catch (e) {
+    return L.send(res, e.status || 500, { error: "플래너 저장 실패: " + e.message });
+  }
+};
+
+async function write(pageId, d) {
     const updatedAt = new Date().toISOString();
-    const text = JSON.stringify({ v: 1, updatedAt, data: d });
-    const rich = toRich(text);
-    if (rich.length > MAX_PARTS) return L.send(res, 413, { error: "플래너 데이터가 너무 커요(약 190KB 한도)." });
+    const rich = toRich(JSON.stringify({ v: 1, updatedAt, data: d }));
+    if (rich.length > MAX_PARTS) throw Object.assign(new Error("데이터가 너무 커요(약 190KB 한도)."), { status: 413 });
 
     if (!pageId) {
       await L.notion("POST", "/pages", {
@@ -60,8 +79,5 @@ module.exports = async (req, res) => {
       if (b) await L.notion("PATCH", `/blocks/${b.id}`, { code: { language: "json", rich_text: rich } });
       else await L.notion("PATCH", `/blocks/${pageId}/children`, { children: [{ object: "block", type: "code", code: { language: "json", rich_text: rich } }] });
     }
-    return L.send(res, 200, { ok: true, updatedAt });
-  } catch (e) {
-    return L.send(res, 500, { error: "플래너 저장 실패: " + e.message });
-  }
-};
+    return updatedAt;
+}
