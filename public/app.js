@@ -311,7 +311,7 @@ async function boot() {
   if (!st.setup) return gate("setup");
   if (!st.authed) return gate("login");
   $("#gate").hidden = true; $("#app").hidden = false;
-  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "cal"].includes(h)) showTab(h);
+  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "cal", "plan"].includes(h)) showTab(h);
   await load();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && DATA) load(); });

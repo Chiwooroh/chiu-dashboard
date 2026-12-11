@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/planner/planner.css">
 </head>
 <body>
 <div id="gate" hidden></div>
@@ -30,6 +31,7 @@
     <button role="tab" aria-selected="false" data-v="paper">논문</button>
     <button role="tab" aria-selected="false" data-v="people">협업자</button>
     <button role="tab" aria-selected="false" data-v="cal">일정</button>
+    <button role="tab" aria-selected="false" data-v="plan">플래너</button>
   </div>
   <button class="icon-btn" id="openSettings" aria-label="설정">⚙︎</button>
 </div></div></header>
@@ -81,6 +83,9 @@
     <div class="wk"><div class="wkg" id="week"></div></div>
   </div>
 </section>
+<section class="view" data-view="plan" hidden>
+  <div class="pl" id="planner"></div>
+</section>
 </main>
 </div>
 
@@ -104,5 +109,14 @@
 </div></dialog>
 <div class="tip" id="tip" aria-hidden="true"></div>
 <script src="/app.js"></script>
+<script type="module">
+  // Mount the planner the first time its tab is shown (tab switch or #plan on load).
+  const sec = document.querySelector('[data-view="plan"]');
+  const tryMount = () => { if (!sec.hidden && !document.querySelector('#app').hidden) import('/planner/planner.js').then((m) => m.mountPlanner(document.querySelector('#planner'))); };
+  const mo = new MutationObserver(tryMount);
+  mo.observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+  mo.observe(document.querySelector('#app'), { attributes: true, attributeFilter: ['hidden'] });
+  tryMount();
+</script>
 </body>
 </html>
