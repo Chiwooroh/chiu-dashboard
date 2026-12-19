@@ -55,7 +55,7 @@
 /* planner overlay: plan deadlines are tinted and labeled so they read at a glance */
 #planner .rp-due{background:color-mix(in oklch,var(--plan) 16%,transparent)!important;box-shadow:inset 3px 0 0 var(--plan)}
 #planner .rp-due.rp-sub{background:color-mix(in oklch,var(--plan) 28%,transparent)!important}
-#planner .rp-due-b{position:absolute;left:3px;right:3px;bottom:3px;z-index:3;pointer-events:none;font-size:10.5px;font-weight:800;line-height:1.35;padding:1px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--plan-t);color:var(--fg);border:1px solid var(--plan)}
+#planner .rp-due-b{position:absolute;left:3px;right:3px;bottom:3px;z-index:3;cursor:pointer;font-size:10.5px;font-weight:800;line-height:1.35;padding:1px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--plan-t);color:var(--fg);border:1px solid var(--plan)}
 #planner .rp-due-b.sub{background:var(--plan);color:var(--ink-on);border-color:var(--plan)}
 #planner .rp-due.today,#planner .rp-due.sel{box-shadow:inset 3px 0 0 var(--plan),inset 0 0 0 2px var(--fg)}
 /* ---- macro overview ---- */
@@ -111,3 +111,9 @@
 .sts .st-pills{grid-column:1}
 #planner .rp-due-b b,#planner .rp-due-b small{display:block;overflow:hidden;text-overflow:ellipsis}
 #planner .rp-due-b small{font-size:9.5px;font-weight:700;opacity:.85}
+#planner .rp-due-b:hover{filter:brightness(1.15)}
+.rp-pop{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--plan);border-radius:12px;padding:10px 12px;box-shadow:0 12px 32px rgb(0 0 0/.35);display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.rp-pop-h{display:flex;justify-content:space-between;align-items:center}
+.rp-pop-x{background:none;border:0;color:var(--fg-2);cursor:pointer;font-size:14px}
+.rp-pop-i{border-left:2px solid var(--plan);padding-left:8px}
+.rp-pop-go{align-self:flex-end;background:none;border:0;color:var(--plan);font-weight:700;cursor:pointer;font-size:12px}

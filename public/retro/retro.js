@@ -1,6 +1,6 @@
 // Macro overview (개요) + yearly 회고·계획 with archive. Classic script loaded after app.js (shares its globals).
 // Personal content (retro answers, plan items) comes from Notion at runtime; nothing personal lives in this file.
-const RP = { retro: null, loading: false, branches: new Set(["공통", "합격", "불합격"]), area: "전체", sel: null };
+const RP = { retro: null, loading: false, branches: new Set(["공통", "합격"]), area: "전체", sel: null };
 const RP_Q = ["Q1", "Q2", "Q3", "Q4"];
 const RP_STEMS = [
   { k: "A", name: "A · 운전자 모사", desc: "사람마다, 상황마다 다른 운전 판단을 데이터로 재현하는 시뮬레이션 모델", codes: ["P2", "P3"], c: "a" },
@@ -16,7 +16,9 @@ const rpPaperFor = (x) => (x?.code ? DATA.papers.find((p) => p.code === x.code) 
 const rpIsSubmit = (p) => p.area === "연구" && /투고|제출/.test(p.title || "");
 const rpYears = () => [...new Set((DATA.plan || []).map((p) => p.year).filter(Boolean))].sort();
 const rpActive = () => { const ys = rpYears(); return ys.length ? ys[ys.length - 1] : new Date().getFullYear() + 1; };
-const rpPlan = (y) => (DATA.plan || []).filter((p) => p.year === y);
+const rpPlanAll = (y) => (DATA.plan || []).filter((p) => p.year === y);
+// 2027 premise: PhD starts in September, so the "불합격" contingency branch is not shown anywhere
+const rpPlan = (y) => rpPlanAll(y).filter((p) => p.branch !== "불합격");
 const rpRetroOf = (y) => (RP.retro || []).filter((r) => r.year === y);
 const rpAns = (y, n) => rpRetroOf(y).find((r) => r.order === n)?.answer || "";
 const rpPct = (xs) => (xs.length ? Math.round((xs.filter((p) => p.status === "완료").length / xs.length) * 100) : 0);
@@ -34,7 +36,7 @@ function rpItem(p) {
   return `<li class="rp-it ${done ? "done" : ""}">
     <input type="checkbox" ${done ? "checked" : ""} data-pid="${p.id}" aria-label="${esc(p.title)} 완료">
     <div class="rp-tx"><span class="t">${esc(p.title)}</span>
-      <span class="s">${p.due ? `<span class="num ${late ? "late" : n <= 14 ? "hot" : ""}">~${md(p.due)} · ${ddayTxt(n)}</span>` : '<span class="num">기한 없음</span>'}${p.branch && p.branch !== "공통" ? `<span class="rp-br b-${esc(p.branch)}">${esc(p.branch)}</span>` : ""}${p.status === "확인필요" ? '<span class="rp-br b-chk">확인필요</span>' : ""}${paper ? `<button class="rp-link" data-paper="${paper.id}">📄 논문</button>` : ""}</span>
+      <span class="s">${p.due ? `<span class="num ${late ? "late" : n <= 14 ? "hot" : ""}">~${md(p.due)} · ${ddayTxt(n)}</span>` : '<span class="num">기한 없음</span>'}${p.status === "확인필요" ? '<span class="rp-br b-chk">확인필요</span>' : ""}${paper ? `<button class="rp-link" data-paper="${paper.id}">📄 논문</button>` : ""}</span>
       ${p.memo ? `<span class="m">${esc(p.memo)}</span>` : ""}</div></li>`;
 }
 
@@ -107,7 +109,7 @@ function renderMacro() {
   <div class="g g-2">
     <div class="card c-paper"><div class="ch"><h2><span class="sq"></span>논문 파이프라인</h2><span class="meta">진행 중 ${activePa.length}편</span></div>${PA.length ? pipe : empty("논문이 아직 없어요", "논문 DB에 등록하면 여기에 단계별로 쌓여요.")}</div>
     <div class="card c-life"><div class="ch"><h2><span class="sq"></span>다가오는 관문</h2><span class="meta">60일 안 · 연구·커리어</span></div>
-      <div class="rows">${gates.length ? gates.slice(0, 7).map((p) => { const n = dDays(p.due); return `<div class="r" data-goto="retro" style="cursor:pointer"><span class="kind k-plan">${esc(p.q)}</span><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.area, p.branch !== "공통" ? p.branch : ""].filter(Boolean).join(" · "))}</div></div>${n < 0 ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 14 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; }).join("") : empty("60일 안에 큰 기한이 없어요", "Plan의 연구·커리어 항목 기한이 가까워지면 여기에 나와요.")}</div></div>
+      <div class="rows">${gates.length ? gates.slice(0, 7).map((p) => { const n = dDays(p.due); return `<div class="r" data-goto="retro" style="cursor:pointer"><span class="kind k-plan">${esc(p.q)}</span><div style="min-width:0"><div class="t">${esc(p.title)}</div><div class="s">${esc([p.area].filter(Boolean).join(" · "))}</div></div>${n < 0 ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 14 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; }).join("") : empty("60일 안에 큰 기한이 없어요", "Plan의 연구·커리어 항목 기한이 가까워지면 여기에 나와요.")}</div></div>
   </div>
   <div class="card c-plan">
     <div class="ch"><h2><span class="sq"></span>${q} 마일스톤</h2><span class="meta">체크하면 Notion Plan에 저장 · 전체는 회고·계획 탭</span></div>
@@ -151,13 +153,13 @@ function rpCycleBody(y, live) {
     <div class="ch"><h2><span class="sq"></span>${y} 계획</h2><span class="meta">Plan ${y} · ${PL.filter((p) => p.status === "완료").length}/${PL.length} 완료 · 투고 ${mo.done}/${mo.planned}</span></div>
     ${RP.retro ? (color || not ? `<div class="rp-one">${rpLine("나만의 색깔", color)}${not ? `<span class="sub">${rpLine("하지 않을 것", not)}</span>` : ""}</div>` : "") : '<div class="rp-one"><span class="meta">불러오는 중…</span></div>'}
     ${live ? `<div class="rp-wv">
-      <div class="w a"><b>A · 운전자 모사</b><span>사람마다 다른 운전 판단을 LLM 운전자(P2)로 재현하고, 자율주행차 주변 반응 예측(P3)으로 넓힌다</span></div>
-      <div class="w b"><b>B1 · 차량 측 결정</b><span>예측된 반응을 받아 자율주행차의 협력 주행을 제어한다(#6②)</span></div>
-      <div class="w b"><b>B2 · 인프라 측 결정</b><span>CCTV로 만든 환경에서 배출을 고려한 신호제어를 역강화학습으로 배운다(#5)</span></div>
-      <div class="w c"><b>C · 적용·검증</b><span>주행기록 충돌위험 분석(P1)·사고 영상 분석(#4)·사람 참여 실험(#6③)</span></div>
+      <div class="w a"><b>A · 운전자 모사</b><span>사람마다 다른 운전 판단을 LLM 운전자 모델로 재현하고, 자율주행차 주변 운전자의 반응 예측으로 넓힌다</span></div>
+      <div class="w b"><b>B1 · 차량 측 결정</b><span>예측된 반응을 받아 자율주행차의 협력 주행을 제어한다</span></div>
+      <div class="w b"><b>B2 · 인프라 측 결정</b><span>CCTV로 만든 환경에서 배출을 고려한 신호제어를 역강화학습으로 배운다</span></div>
+      <div class="w c"><b>C · 적용·검증</b><span>주행기록 충돌위험 분석·VLM 사고영상 분석·사람이 참여하는 시뮬레이터 실험</span></div>
     </div>` : ""}
     <div class="ch"><span class="meta">분기 보드</span>
-      <div class="rp-f">${["공통", "합격", "불합격"].map((b) => `<button class="chip" data-br="${b}" aria-pressed="${RP.branches.has(b)}">${b}</button>`).join("")}<span class="sep"></span>${areas.map((a) => `<button class="chip" data-ar="${esc(a)}" aria-pressed="${RP.area === a}">${esc(a)}</button>`).join("")}</div></div>
+      <div class="rp-f">${areas.map((a) => `<button class="chip" data-ar="${esc(a)}" aria-pressed="${RP.area === a}">${esc(a)}</button>`).join("")}</div></div>
     <div id="rpBoard">${PL.length ? rpBoard(y) : empty(`${y} 계획이 아직 없어요`, "Notion Plan DB에 연도를 넣어 항목을 추가하면 여기에 나와요.")}</div>
   </div>
   <div class="card c-life">
@@ -238,7 +240,7 @@ function rpShort(p) {
 function rpMarkPlanner() {
   if (!DATA || !DATA.plan) return;
   const by = {};
-  for (const p of DATA.plan) if (p.due && p.status !== "완료") (by[p.due.slice(0, 10)] ||= []).push(p);
+  for (const p of DATA.plan) if (p.due && p.status !== "완료" && p.branch !== "불합격") (by[p.due.slice(0, 10)] ||= []).push(p);
   document.querySelectorAll("#planner [data-date]").forEach((c) => {
     const xs = by[c.dataset.date] || [];
     const sig = xs.map((p) => p.id).join(",");
@@ -251,6 +253,9 @@ function rpMarkPlanner() {
     c.classList.toggle("rp-sub", sub);
     const b = document.createElement("span");
     b.className = "rp-due-b" + (sub ? " sub" : "");
+    b.dataset.rpDate = c.dataset.date;
+    b.setAttribute("role", "button");
+    b.tabIndex = 0;
     xs.sort((a, b) => (!!b.code - !!a.code) || (/투고|제출|ITSC|TRB/.test(b.title) - /투고|제출|ITSC|TRB/.test(a.title)));
     const [nm, kd] = rpShort(xs[0]);
     b.innerHTML = `<b>${esc(nm)}</b>${kd || xs.length > 1 ? `<small>${esc(kd)}${xs.length > 1 ? ` +${xs.length - 1}` : ""}</small>` : ""}`;
@@ -263,3 +268,36 @@ function rpMarkPlanner() {
 let rpRaf = 0;
 new MutationObserver(() => { cancelAnimationFrame(rpRaf); rpRaf = requestAnimationFrame(rpMarkPlanner); })
   .observe(document.querySelector("#planner"), { childList: true, subtree: true });
+
+// clicking a deadline badge on the planner opens a small card with the plan items of that day
+function rpPop(badge) {
+  document.querySelector(".rp-pop")?.remove();
+  const d = badge.dataset.rpDate;
+  const xs = (DATA.plan || []).filter((p) => p.due && p.due.slice(0, 10) === d && p.status !== "완료" && p.branch !== "불합격");
+  const pop = document.createElement("div");
+  pop.className = "rp-pop";
+  pop.innerHTML = `<div class="rp-pop-h"><b>${esc(md(d))} 계획 기한</b><button class="rp-pop-x" aria-label="닫기">✕</button></div>` +
+    xs.map((p) => `<div class="rp-pop-i"><span class="meta">${esc([p.q, p.area, rpName(p)].filter(Boolean).join(" · "))}</span><div>${esc(p.title)}</div>${p.memo ? `<div class="meta">${esc(p.memo)}</div>` : ""}</div>`).join("") +
+    `<button class="rp-pop-go" data-goto="retro">회고·계획에서 보기 →</button>`;
+  document.body.appendChild(pop);
+  const r = badge.getBoundingClientRect();
+  const w = Math.min(320, innerWidth - 16);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  const top = r.bottom + 6;
+  pop.style.top = (top + pop.offsetHeight > innerHeight ? Math.max(8, r.top - pop.offsetHeight - 6) : top) + "px";
+}
+document.addEventListener("pointerdown", (e) => {
+  const b = e.target.closest("#planner .rp-due-b");
+  if (b) { e.stopPropagation(); e.preventDefault(); rpPop(b); return; }
+  if (!e.target.closest(".rp-pop")) document.querySelector(".rp-pop")?.remove();
+}, true);
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".rp-pop-x") || e.target.closest(".rp-pop-go")) document.querySelector(".rp-pop")?.remove();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.querySelector(".rp-pop")?.remove();
+  const b = e.target.closest?.("#planner .rp-due-b");
+  if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); rpPop(b); }
+});
+addEventListener("scroll", () => document.querySelector(".rp-pop")?.remove(), true);
