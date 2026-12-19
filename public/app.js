@@ -94,66 +94,11 @@ const srcOf = (m) => {
 };
 const openLink = (url) => (url ? `<a class="open" href="${esc(url)}" target="_blank" rel="noopener">Notion ↗</a>` : "");
 
-// ---------- overview ----------
+// ---------- overview (macro; details live in Google Calendar) ----------
 function renderHome() {
-  const now = new Date(), kn = k(now);
+  const kn = k(new Date());
   $("#today").textContent = `${kn.getUTCMonth() + 1}월 ${kn.getUTCDate()}일 ${WD[kn.getUTCDay()]}요일`;
-  const P = DATA.projects, PA = DATA.papers, M = DATA.milestones;
-  const activeP = P.filter((p) => !["완료", "보류"].includes(p.status));
-  const activePa = PA.filter((p) => !["게재완료", "리젝"].includes(p.stage));
-  const ws = new Date(DATA.weekStart), we = new Date(ws.getTime() + 7 * DAY);
-  const weekMs = M.filter((m) => m.end && parse(m.end) >= ws && parse(m.end) < we && m.status !== "취소");
-  const late = M.filter(isLate);
-  const dues = [
-    ...DATA.deadlines.filter((d) => d.date && d.status !== "완료").map((d) => ({ n: d.name, s: d.date })),
-    ...PA.filter((p) => p.due && !["게재완료", "리젝"].includes(p.stage)).map((p) => ({ n: p.title, s: p.due })),
-    ...M.filter((m) => m.kind === "제출" && isOpen(m) && m.end).map((m) => ({ n: m.name, s: m.end })),
-  ].filter((x) => dDays(x.s) >= 0).sort((a, b) => parse(a.s) - parse(b.s));
-  const avg = activeP.length ? Math.round(activeP.reduce((a, p) => a + pct(p.progress), 0) / activeP.length) : 0;
-  const cnt = (st) => activePa.filter((p) => p.stage === st).length;
-  $("#todaySub").textContent = `이번 주 ${md(ws.toISOString())}–${md(new Date(we - DAY).toISOString())}` + (late.length ? ` · 지연된 세부 일정 ${late.length}건` : " · 지연 없음");
-  $("#kpis").innerHTML = [
-    ["진행 중 프로젝트", activeP.length, activeP.length ? `평균 진행률 ${avg}%` : "아직 없음", ""],
-    ["진행 중 논문", activePa.length, `심사 ${cnt("심사중")} · 리비전 ${cnt("리비전")}`, ""],
-    ["이번 주 세부 일정", `${weekMs.filter((m) => m.status === "완료").length}<small style="font-size:14px;color:var(--muted)">/${weekMs.length}</small>`, "완료 / 전체", ""],
-    ["지연", late.length, late[0] ? `${esc(late[0].name)}${late[0].owners[0] && person(late[0].owners[0]) ? " · " + esc(person(late[0].owners[0]).name) : ""}` : "없음", late.length ? "alert" : ""],
-    ["다음 마감", dues[0] ? ddayTxt(dDays(dues[0].s)) : "–", dues[0] ? esc(dues[0].n) : "예정된 마감 없음", ""],
-    planKpi(),
-  ].map(([l, v, s, c]) => `<div class="kpi ${c}" ${c === "plan" ? 'data-goto="retro" role="button" tabindex="0" style="cursor:pointer"' : ""}><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
-
-  // agenda (this week, from calendar)
-  $("#agendaTitle").textContent = `이번 주 일정 · ${md(ws.toISOString())}–${md(new Date(we - DAY).toISOString())}`;
-  if (!DATA.calendar) $("#agenda").outerHTML = `<div id="agenda">${empty("Google 캘린더가 아직 연결되지 않았어요", "오른쪽 위 ⚙︎ 설정에서 iCal 비공개 주소를 붙여 넣으면 이번 주 일정이 여기 나와요.")}</div>`;
-  else {
-    const todayY = ymd(now);
-    $("#agenda").className = "agenda";
-    $("#agenda").innerHTML = Array.from({ length: 7 }, (_, i) => {
-      const day = new Date(ws.getTime() + i * DAY), y = ymd(day), kd = k(day);
-      const evs = DATA.events.filter((e) => (e.allDay ? y >= ymd(e.start) && y < ymd(e.end) : ymd(e.start) === y));
-      return `<div class="day ${y === todayY ? "today" : ""}"><h3><span>${WD[kd.getUTCDay()]} ${kd.getUTCDate()}</span>${y === todayY ? "<span>오늘</span>" : ""}</h3>${evs.length ? evs.map((e) => `<div class="ev ${e.kind}">${esc(e.title)}<small>${e.allDay ? "종일" : hm(e.start) + "–" + hm(e.end)}${e.location ? " · " + esc(e.location) : ""}</small></div>`).join("") : '<span class="meta">일정 없음</span>'}</div>`;
-    }).join("");
-  }
-
-  const soonMs = M.filter((m) => isLate(m) || (isOpen(m) && m.end && dDays(m.end) >= 0 && dDays(m.end) <= 14));
-  const soonPl = (DATA.plan || []).filter((p) => p.due && !["완료", "보류"].includes(p.status) && dDays(p.due) <= 14).map((p) => ({ plan: true, ...p, name: p.title, end: p.due }));
-  const soon = [...soonMs, ...soonPl].sort((a, b) => parse(a.end) - parse(b.end)).slice(0, 8);
-  $("#soon").innerHTML = soon.length ? soon.map((m) => { if (m.plan) { const n = dDays(m.end);
-    return `<div class="r" data-goto="retro" style="cursor:pointer"><span class="kind k-plan">계획</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc([m.q, m.area, m.branch !== "공통" ? m.branch : ""].filter(Boolean).join(" · "))}</div></div>${n < 0 ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 7 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; } const s = srcOf(m), n = dDays(m.end), o = m.owners.map(person).filter(Boolean)[0];
-    return `<div class="r"><span class="kind k-${s.k}">${s.k === "paper" ? "논문" : "프로젝트"}</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc(s.name)}${o ? " · " + esc(o.name) : ""}</div></div>${isLate(m) ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 7 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; }).join("")
-    : empty("14일 안에 끝나야 할 세부 일정이 없어요", "일정 매니저에게 “○○ 프로젝트 세부 일정 잡아줘”라고 말하면 여기에 나타나요.");
-
-  const wait = M.filter((m) => m.owners.length && isOpen(m) && m.kind !== "회의").sort((a, b) => parse(a.end || "9999-12-31") - parse(b.end || "9999-12-31")).slice(0, 7);
-  $("#waiting").innerHTML = wait.length ? wait.map((m) => { const o = person(m.owners[0]); const s = srcOf(m);
-    return `<div class="r"><span class="av">${esc(ini(o?.name))}</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc(o?.name || "")} · ${esc(s.name)}</div></div><span class="pill st-${msStatus(m)}">${msStatus(m)} · ${md(m.end)}</span></div>`; }).join("")
-    : empty("협업자가 맡은 일이 없어요", "세부 일정의 ‘담당’에 사람을 연결하면 누구를 기다리는지 여기서 보여요.");
-}
-
-function planKpi() {
-  const PL = DATA.plan || [];
-  if (!PL.length) return ["2027 계획", "–", "Plan2027 없음", ""];
-  const done = PL.filter((p) => p.status === "완료").length;
-  const next = PL.filter((p) => p.area === "연구" && /투고|제출/.test(p.title || "") && p.due && p.status !== "완료" && dDays(p.due) >= 0).sort((a, b) => parse(a.due) - parse(b.due))[0];
-  return ["2027 계획", `${Math.round((done / PL.length) * 100)}<small style="font-size:14px;color:var(--muted)">%</small>`, next ? `다음 투고 ${esc((next.title.match(/^(P\d+|#\d+)/) || [""])[0])} ${ddayTxt(dDays(next.due))}` : `${done}/${PL.length} 완료`, "plan"];
+  if (typeof renderMacro === "function") renderMacro();
 }
 
 // ---------- gantt ----------
@@ -258,39 +203,6 @@ function renderPeople() {
   }).join("");
 }
 
-// ---------- week calendar ----------
-function renderWeek() {
-  const ws = new Date(new Date(DATA.weekStart).getTime() + weekOffset * 7 * DAY), we = new Date(ws.getTime() + 7 * DAY);
-  $("#weekTitle").textContent = `주간 일정 · ${md(ws.toISOString())}–${md(new Date(we - DAY).toISOString())}`;
-  $("#wkPrev").disabled = weekOffset <= -1; $("#wkNext").disabled = weekOffset >= 3;
-  if (!DATA.calendar) { $("#week").parentElement.innerHTML = `<div id="week">${empty("Google 캘린더가 아직 연결되지 않았어요", "⚙︎ 설정에서 iCal 비공개 주소를 붙여 넣어 주세요.")}</div>`; return; }
-  const ST = 5, EN = 23, H = 56, todayY = ymd(new Date());
-  const days = Array.from({ length: 7 }, (_, i) => new Date(ws.getTime() + i * DAY));
-  let g = '<div class="wkh"></div>' + days.map((d) => { const kd = k(d); return `<div class="wkh ${ymd(d) === todayY ? "today" : ""}">${WD[kd.getUTCDay()]}<small>${kd.getUTCMonth() + 1}/${kd.getUTCDate()}</small></div>`; }).join("");
-  g += '<div class="wkt" style="height:auto;padding-top:5px">종일</div>' + days.map((d) => { const y = ymd(d); return `<div class="wkall">${DATA.events.filter((e) => e.allDay && y >= ymd(e.start) && y < ymd(e.end)).map((e) => `<div class="wkev ${e.kind}" data-tip="${esc(e.title)}">${esc(e.title)}</div>`).join("")}</div>`; }).join("");
-  for (let h = ST; h < EN; h++) { g += `<div class="wkt">${String(h).padStart(2, "0")}</div>`; days.forEach((d, i) => (g += `<div class="wkc ${h >= 22 ? "sleep" : ""}" data-d="${i}" data-h="${h}"></div>`)); }
-  const wk = $("#week"); wk.className = "wkg"; wk.innerHTML = g;
-  for (const e of DATA.events) {
-    if (e.allDay) continue;
-    const s = new Date(e.start), en = new Date(e.end), i = Math.floor((dayStart(s) - ws) / DAY);
-    if (i < 0 || i > 6) continue;
-    const ks = k(s), sh = ks.getUTCHours() + ks.getUTCMinutes() / 60, ke = k(en);
-    let eh = ymd(en) === ymd(s) ? ke.getUTCHours() + ke.getUTCMinutes() / 60 : 24;
-    const top = Math.max(sh, ST), bot = Math.min(eh, EN); if (bot <= top) continue;
-    const cell = wk.querySelector(`.wkc[data-d="${i}"][data-h="${Math.floor(top)}"]`); if (!cell) continue;
-    const el = document.createElement("div"); el.className = "wkev " + e.kind;
-    el.style.top = (top % 1) * H + 2 + "px"; el.style.height = Math.max(16, (bot - top) * H - 4) + "px";
-    el.innerHTML = (bot - top >= 0.75 ? `<small>${hm(e.start)}–${hm(e.end)}</small>` : "") + esc(e.title) + (bot - top >= 1.5 && e.location ? `<small>${esc(e.location)}</small>` : "");
-    el.dataset.tip = `${hm(e.start)}–${hm(e.end)} ${e.title}${e.location ? " · " + e.location : ""}`;
-    cell.appendChild(el);
-  }
-  const kn = k(new Date()), nh = kn.getUTCHours() + kn.getUTCMinutes() / 60, ti = days.findIndex((d) => ymd(d) === todayY);
-  if (ti >= 0 && nh >= ST && nh < EN) { const c = wk.querySelector(`.wkc[data-d="${ti}"][data-h="${Math.floor(nh)}"]`); if (c) { const n = document.createElement("div"); n.style.cssText = `position:absolute;left:0;right:0;top:${(nh % 1) * H}px;border-top:2px solid var(--late);z-index:2`; c.appendChild(n); } }
-}
-$("#wkPrev").addEventListener("click", () => { weekOffset--; renderWeek(); });
-$("#wkNext").addEventListener("click", () => { weekOffset++; renderWeek(); });
-$("#wkNow").addEventListener("click", () => { weekOffset = 0; renderWeek(); });
-
 // ---------- settings ----------
 const dlg = $("#settings");
 $("#openSettings").addEventListener("click", () => { $("#icsMsg").textContent = DATA?.calendar ? "연결됨 · 바꾸려면 새 주소를 넣으세요" : ""; $("#icsMsg").className = DATA?.calendar ? "okmsg" : "err"; dlg.showModal(); });
@@ -315,7 +227,7 @@ async function load() {
   }
   PM = byId(DATA.projects); PAM = byId(DATA.papers); PEM = byId(DATA.people);
   $("#sync").innerHTML = `<i></i><span>Notion${DATA.calendar ? " · Google 캘린더" : ""} · ${hm(DATA.generatedAt)} 갱신</span>`;
-  renderHome(); renderProjects(); renderPapers(); renderPeople(); renderWeek();
+  renderHome(); renderProjects(); renderPapers(); renderPeople();
   if (typeof renderRetro === "function") renderRetro();
 }
 async function boot() {
@@ -324,7 +236,7 @@ async function boot() {
   if (!st.setup) return gate("setup");
   if (!st.authed) return gate("login");
   $("#gate").hidden = true; $("#app").hidden = false;
-  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "cal", "plan", "retro"].includes(h)) showTab(h);
+  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "plan", "retro"].includes(h)) showTab(h);
   await load();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && DATA) load(); });

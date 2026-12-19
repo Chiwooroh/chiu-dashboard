@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
     const rows = await L.queryAll(L.DB.Retro, { sorts: [{ property: "순서", direction: "ascending" }] });
     const retro = rows.map(L.flat).map((r) => ({
       id: r.id, url: r.url, q: r["질문"], section: r["섹션"], kind: r["구분"], area: r["영역"],
-      status: r["상태"], answer: r["답변"], extra: r["보충"], order: r["순서"],
+      status: r["상태"], answer: r["답변"], extra: r["보충"], order: r["순서"], year: r["연도"],
     }));
     return L.send(res, 200, { retro });
   } catch (e) {

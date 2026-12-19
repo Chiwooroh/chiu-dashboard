@@ -165,3 +165,19 @@
 .pl-dtape .pl-sm+.pl-sm{margin-left:-4px}
 .pl-hint[data-state=error]{color:var(--late)} .pl-hint[data-state=ok]{color:var(--fg-2)} #pl-gcal-btn{margin-top:4px}
 .pl-dlg input[type=checkbox]{width:auto;padding:0;margin:0;flex:none}
+
+/* wide year board (2026-12-20): board takes the full row and the full window width;
+   tools and detail sit below it; the grid itself is long and scrolls sideways on smaller screens */
+.view[data-view="plan"]{width:100vw;margin-left:calc(50% - 50vw);padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.pl-layout{grid-template-columns:260px minmax(0,1fr)}
+.pl-board{grid-column:1/-1;grid-row:1}
+.pl-side{grid-column:1;grid-row:2;position:static}
+.pl-detail{grid-column:2;grid-row:2;position:static}
+.pl .yg{grid-template-columns:56px repeat(31,minmax(64px,1fr));min-width:2040px}
+.pl .yg-cell{height:60px}
+.pl .marks{font-size:13px;inset:16px 3px 3px}
+.pl .tape{height:8px;top:calc(2px + var(--i) * 9px)}
+.pl .tape em{font-size:10.5px;line-height:10px}
+.pl .yg-head{font-size:12px}
+.pl .yg-corner,.pl .yg-month{position:sticky;left:0;z-index:4}
+@media (max-width:760px){.pl-layout{grid-template-columns:1fr}.pl-side,.pl-detail{grid-column:1}.pl-detail{grid-row:3}}

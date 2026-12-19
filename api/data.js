@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
     ]);
     const PL = plans.map(L.flat).map((x) => ({
       id: x.id, url: x.url, title: x["할 일"], q: x["분기"], area: x["영역"], branch: x["갈래"],
-      status: x["상태"], due: d(x["기한"]), memo: x["메모"], order: x["순서"],
+      status: x["상태"], due: d(x["기한"]), memo: x["메모"], order: x["순서"], year: x["연도"] || (x["기한"] ? +x["기한"].start.slice(0, 4) : null),
     }));
 
     const P = projects.map(L.flat).map((p) => ({
@@ -65,13 +65,6 @@ module.exports = async (req, res) => {
       }
       return { ...e, kind, ref };
     });
-    // Plan2027 deadlines inside the calendar window show up as all-day "plan" events.
-    for (const p of PL) {
-      if (!p.due || p.status === "완료") continue;
-      const st = new Date(p.due.slice(0, 10) + "T00:00:00+09:00");
-      if (st < from || st >= to) continue;
-      events.push({ id: "plan-" + p.id, title: "[계획] " + p.title, start: st.toISOString(), end: new Date(st.getTime() + 864e5).toISOString(), allDay: true, kind: "plan", ref: p.id });
-    }
 
     return L.send(res, 200, {
       generatedAt: now.toISOString(), weekStart: mon.toISOString(), calendar: !!s.ics,

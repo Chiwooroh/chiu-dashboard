@@ -24,14 +24,13 @@
 
 <div id="app" hidden>
 <header><div class="shell pad"><div class="hd">
-  <div class="brand"><b>Chiu Research Desk</b><span>프로젝트 · 논문 · 일정 · 계획</span></div>
+  <div class="brand"><b>Chiu Research Desk</b><span>연구 진행 · 논문 · 계획</span></div>
   <div class="sync" id="sync"><i></i><span>불러오는 중…</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-v="home">개요</button>
     <button role="tab" aria-selected="false" data-v="proj">프로젝트</button>
     <button role="tab" aria-selected="false" data-v="paper">논문</button>
     <button role="tab" aria-selected="false" data-v="people">협업자</button>
-    <button role="tab" aria-selected="false" data-v="cal">일정</button>
     <button role="tab" aria-selected="false" data-v="plan">플래너</button>
     <button role="tab" aria-selected="false" data-v="retro">회고·계획</button>
   </div>
@@ -41,21 +40,7 @@
 <main class="shell pad">
 <section class="view" data-view="home">
   <div class="title"><span class="d" id="today"></span><span class="sub" id="todaySub"></span></div>
-  <div class="kpis" id="kpis"></div>
-  <div class="card c-life">
-    <div class="ch"><h2><span class="sq"></span><span id="agendaTitle">이번 주 일정</span></h2><div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span><span style="--k:var(--plan)"><i></i>계획</span></div></div>
-    <div class="agenda" id="agenda"></div>
-  </div>
-  <div class="g g-2">
-    <div class="card c-proj">
-      <div class="ch"><h2><span class="sq"></span>지연 · 임박한 세부 일정</h2><span class="meta">14일 안</span></div>
-      <div class="rows" id="soon"></div>
-    </div>
-    <div class="card c-paper">
-      <div class="ch"><h2><span class="sq"></span>협업자에게 맡긴 일</h2><span class="meta">담당 = 다른 사람</span></div>
-      <div class="rows" id="waiting"></div>
-    </div>
-  </div>
+  <div id="macro" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
 
 <section class="view" data-view="proj" hidden>
@@ -75,16 +60,6 @@
   <div class="pgrid" id="people"></div>
 </section>
 
-<section class="view" data-view="cal" hidden>
-  <div class="card c-life">
-    <div class="ch"><h2><span class="sq"></span><span id="weekTitle">주간 일정</span></h2>
-      <div class="row-actions" style="align-items:center">
-        <div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span><span style="--k:var(--plan)"><i></i>계획</span></div>
-        <button class="btn ghost" id="wkPrev" style="padding:5px 11px">‹</button><button class="btn ghost" id="wkNow" style="padding:5px 11px">이번 주</button><button class="btn ghost" id="wkNext" style="padding:5px 11px">›</button>
-      </div></div>
-    <div class="wk"><div class="wkg" id="week"></div></div>
-  </div>
-</section>
 <section class="view" data-view="plan" hidden>
   <div class="pl" id="planner"></div>
 </section>
