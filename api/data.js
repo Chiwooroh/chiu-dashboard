@@ -13,11 +13,16 @@ module.exports = async (req, res) => {
     const mon = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - ((k.getUTCDay() + 6) % 7)) - 9 * 3600e3);
     const from = new Date(mon.getTime() - 7 * 864e5), to = new Date(mon.getTime() + 35 * 864e5);
 
-    const [projects, papers, milestones, people, deadlines, blocks, ics] = await Promise.all([
+    const [projects, papers, milestones, people, deadlines, blocks, ics, plans] = await Promise.all([
       L.queryAll(L.DB.Projects), L.queryAll(L.DB.Papers), L.queryAll(L.DB.Milestones), L.queryAll(L.DB.People),
       L.queryAll(L.DB.Deadlines), L.queryAll(L.DB.WorkBlocks, { filter: { property: "시간", date: { on_or_after: from.toISOString() } } }),
       s.ics ? fetch(s.ics).then((r) => (r.ok ? r.text() : "")).catch(() => "") : Promise.resolve(""),
+      L.queryAll(L.DB.Plan2027, { sorts: [{ property: "순서", direction: "ascending" }] }).catch(() => []),
     ]);
+    const PL = plans.map(L.flat).map((x) => ({
+      id: x.id, url: x.url, title: x["할 일"], q: x["분기"], area: x["영역"], branch: x["갈래"],
+      status: x["상태"], due: d(x["기한"]), memo: x["메모"], order: x["순서"],
+    }));
 
     const P = projects.map(L.flat).map((p) => ({
       id: p.id, url: p.url, name: p.Name, status: p["상태"], category: p["분류"], priority: p["우선순위"],
@@ -60,10 +65,17 @@ module.exports = async (req, res) => {
       }
       return { ...e, kind, ref };
     });
+    // Plan2027 deadlines inside the calendar window show up as all-day "plan" events.
+    for (const p of PL) {
+      if (!p.due || p.status === "완료") continue;
+      const st = new Date(p.due.slice(0, 10) + "T00:00:00+09:00");
+      if (st < from || st >= to) continue;
+      events.push({ id: "plan-" + p.id, title: "[계획] " + p.title, start: st.toISOString(), end: new Date(st.getTime() + 864e5).toISOString(), allDay: true, kind: "plan", ref: p.id });
+    }
 
     return L.send(res, 200, {
       generatedAt: now.toISOString(), weekStart: mon.toISOString(), calendar: !!s.ics,
-      projects: P, papers: PA, milestones: M, people: PE, deadlines: DL, blocks: WB, events,
+      projects: P, papers: PA, milestones: M, people: PE, deadlines: DL, blocks: WB, events, plan: PL,
     });
   } catch (e) {
     return L.send(res, 500, { error: "데이터를 불러오지 못했어요: " + e.message });

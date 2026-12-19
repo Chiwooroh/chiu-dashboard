@@ -17,13 +17,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/planner/planner.css">
+<link rel="stylesheet" href="/retro/retro.css">
 </head>
 <body>
 <div id="gate" hidden></div>
 
 <div id="app" hidden>
 <header><div class="shell pad"><div class="hd">
-  <div class="brand"><b>Chiu Research Desk</b><span>프로젝트 · 논문 · 일정</span></div>
+  <div class="brand"><b>Chiu Research Desk</b><span>프로젝트 · 논문 · 일정 · 계획</span></div>
   <div class="sync" id="sync"><i></i><span>불러오는 중…</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-v="home">개요</button>
@@ -32,6 +33,7 @@
     <button role="tab" aria-selected="false" data-v="people">협업자</button>
     <button role="tab" aria-selected="false" data-v="cal">일정</button>
     <button role="tab" aria-selected="false" data-v="plan">플래너</button>
+    <button role="tab" aria-selected="false" data-v="retro">회고·계획</button>
   </div>
   <button class="icon-btn" id="openSettings" aria-label="설정">⚙︎</button>
 </div></div></header>
@@ -41,7 +43,7 @@
   <div class="title"><span class="d" id="today"></span><span class="sub" id="todaySub"></span></div>
   <div class="kpis" id="kpis"></div>
   <div class="card c-life">
-    <div class="ch"><h2><span class="sq"></span><span id="agendaTitle">이번 주 일정</span></h2><div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span></div></div>
+    <div class="ch"><h2><span class="sq"></span><span id="agendaTitle">이번 주 일정</span></h2><div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span><span style="--k:var(--plan)"><i></i>계획</span></div></div>
     <div class="agenda" id="agenda"></div>
   </div>
   <div class="g g-2">
@@ -77,7 +79,7 @@
   <div class="card c-life">
     <div class="ch"><h2><span class="sq"></span><span id="weekTitle">주간 일정</span></h2>
       <div class="row-actions" style="align-items:center">
-        <div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span></div>
+        <div class="legend" style="margin:0"><span style="--k:var(--proj)"><i></i>프로젝트</span><span style="--k:var(--paper)"><i></i>논문</span><span style="--k:var(--life)"><i></i>개인</span><span style="--k:var(--plan)"><i></i>계획</span></div>
         <button class="btn ghost" id="wkPrev" style="padding:5px 11px">‹</button><button class="btn ghost" id="wkNow" style="padding:5px 11px">이번 주</button><button class="btn ghost" id="wkNext" style="padding:5px 11px">›</button>
       </div></div>
     <div class="wk"><div class="wkg" id="week"></div></div>
@@ -85,6 +87,9 @@
 </section>
 <section class="view" data-view="plan" hidden>
   <div class="pl" id="planner"></div>
+</section>
+<section class="view" data-view="retro" hidden>
+  <div id="retroView" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
 </main>
 </div>
@@ -109,6 +114,7 @@
 </div></dialog>
 <div class="tip" id="tip" aria-hidden="true"></div>
 <script src="/app.js"></script>
+<script src="/retro/retro.js"></script>
 <script type="module">
   // Mount the planner the first time its tab is shown (tab switch or #plan on load).
   const sec = document.querySelector('[data-view="plan"]');

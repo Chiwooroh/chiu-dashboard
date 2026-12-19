@@ -118,7 +118,8 @@ function renderHome() {
     ["이번 주 세부 일정", `${weekMs.filter((m) => m.status === "완료").length}<small style="font-size:14px;color:var(--muted)">/${weekMs.length}</small>`, "완료 / 전체", ""],
     ["지연", late.length, late[0] ? `${esc(late[0].name)}${late[0].owners[0] && person(late[0].owners[0]) ? " · " + esc(person(late[0].owners[0]).name) : ""}` : "없음", late.length ? "alert" : ""],
     ["다음 마감", dues[0] ? ddayTxt(dDays(dues[0].s)) : "–", dues[0] ? esc(dues[0].n) : "예정된 마감 없음", ""],
-  ].map(([l, v, s, c]) => `<div class="kpi ${c}"><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
+    planKpi(),
+  ].map(([l, v, s, c]) => `<div class="kpi ${c}" ${c === "plan" ? 'data-goto="retro" role="button" tabindex="0" style="cursor:pointer"' : ""}><span class="l">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join("");
 
   // agenda (this week, from calendar)
   $("#agendaTitle").textContent = `이번 주 일정 · ${md(ws.toISOString())}–${md(new Date(we - DAY).toISOString())}`;
@@ -133,8 +134,11 @@ function renderHome() {
     }).join("");
   }
 
-  const soon = M.filter((m) => isLate(m) || (isOpen(m) && m.end && dDays(m.end) >= 0 && dDays(m.end) <= 14)).sort((a, b) => parse(a.end) - parse(b.end)).slice(0, 7);
-  $("#soon").innerHTML = soon.length ? soon.map((m) => { const s = srcOf(m), n = dDays(m.end), o = m.owners.map(person).filter(Boolean)[0];
+  const soonMs = M.filter((m) => isLate(m) || (isOpen(m) && m.end && dDays(m.end) >= 0 && dDays(m.end) <= 14));
+  const soonPl = (DATA.plan || []).filter((p) => p.due && !["완료", "보류"].includes(p.status) && dDays(p.due) <= 14).map((p) => ({ plan: true, ...p, name: p.title, end: p.due }));
+  const soon = [...soonMs, ...soonPl].sort((a, b) => parse(a.end) - parse(b.end)).slice(0, 8);
+  $("#soon").innerHTML = soon.length ? soon.map((m) => { if (m.plan) { const n = dDays(m.end);
+    return `<div class="r" data-goto="retro" style="cursor:pointer"><span class="kind k-plan">계획</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc([m.q, m.area, m.branch !== "공통" ? m.branch : ""].filter(Boolean).join(" · "))}</div></div>${n < 0 ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 7 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; } const s = srcOf(m), n = dDays(m.end), o = m.owners.map(person).filter(Boolean)[0];
     return `<div class="r"><span class="kind k-${s.k}">${s.k === "paper" ? "논문" : "프로젝트"}</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc(s.name)}${o ? " · " + esc(o.name) : ""}</div></div>${isLate(m) ? `<span class="pill st-지연">지연 ${-n}일</span>` : `<span class="dday ${n <= 7 ? "hot" : ""}">${ddayTxt(n)}</span>`}</div>`; }).join("")
     : empty("14일 안에 끝나야 할 세부 일정이 없어요", "일정 매니저에게 “○○ 프로젝트 세부 일정 잡아줘”라고 말하면 여기에 나타나요.");
 
@@ -142,6 +146,14 @@ function renderHome() {
   $("#waiting").innerHTML = wait.length ? wait.map((m) => { const o = person(m.owners[0]); const s = srcOf(m);
     return `<div class="r"><span class="av">${esc(ini(o?.name))}</span><div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="s">${esc(o?.name || "")} · ${esc(s.name)}</div></div><span class="pill st-${msStatus(m)}">${msStatus(m)} · ${md(m.end)}</span></div>`; }).join("")
     : empty("협업자가 맡은 일이 없어요", "세부 일정의 ‘담당’에 사람을 연결하면 누구를 기다리는지 여기서 보여요.");
+}
+
+function planKpi() {
+  const PL = DATA.plan || [];
+  if (!PL.length) return ["2027 계획", "–", "Plan2027 없음", ""];
+  const done = PL.filter((p) => p.status === "완료").length;
+  const next = PL.filter((p) => p.area === "연구" && /투고|제출/.test(p.title || "") && p.due && p.status !== "완료" && dDays(p.due) >= 0).sort((a, b) => parse(a.due) - parse(b.due))[0];
+  return ["2027 계획", `${Math.round((done / PL.length) * 100)}<small style="font-size:14px;color:var(--muted)">%</small>`, next ? `다음 투고 ${esc((next.title.match(/^(P\d+|#\d+)/) || [""])[0])} ${ddayTxt(dDays(next.due))}` : `${done}/${PL.length} 완료`, "plan"];
 }
 
 // ---------- gantt ----------
@@ -304,6 +316,7 @@ async function load() {
   PM = byId(DATA.projects); PAM = byId(DATA.papers); PEM = byId(DATA.people);
   $("#sync").innerHTML = `<i></i><span>Notion${DATA.calendar ? " · Google 캘린더" : ""} · ${hm(DATA.generatedAt)} 갱신</span>`;
   renderHome(); renderProjects(); renderPapers(); renderPeople(); renderWeek();
+  if (typeof renderRetro === "function") renderRetro();
 }
 async function boot() {
   let st;
@@ -311,7 +324,7 @@ async function boot() {
   if (!st.setup) return gate("setup");
   if (!st.authed) return gate("login");
   $("#gate").hidden = true; $("#app").hidden = false;
-  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "cal", "plan"].includes(h)) showTab(h);
+  const h = location.hash.slice(1); if (["home", "proj", "paper", "people", "cal", "plan", "retro"].includes(h)) showTab(h);
   await load();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && DATA) load(); });

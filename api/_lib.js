@@ -8,6 +8,8 @@ const DB = {
   People: "426653ed-f64e-81ac-8112-e4dab3eba405",
   Deadlines: "426653ed-f64e-8136-957b-e5b5e6a2bb10",
   WorkBlocks: "426653ed-f64e-8188-b03a-effe06734b9e",
+  Retro: "43b653ed-f64e-817e-8203-e46df33edf60",
+  Plan2027: "43b653ed-f64e-817f-8f91-d75d820d9dd3",
 };
 const SETTINGS_PAGE = process.env.SETTINGS_PAGE || "426653ed-f64e-817a-9481-d1554e512a6e";
 const TZ = "Asia/Seoul";
