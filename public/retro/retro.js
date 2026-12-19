@@ -3,13 +3,16 @@
 const RP = { retro: null, loading: false, branches: new Set(["공통", "합격", "불합격"]), area: "전체", sel: null };
 const RP_Q = ["Q1", "Q2", "Q3", "Q4"];
 const RP_STEMS = [
-  { k: "A", name: "A · 이질적 운전자 모사", codes: ["P2", "P3"], c: "a" },
-  { k: "B", name: "B · 의사결정 (차량·인프라)", codes: ["#5", "#6"], c: "b" },
-  { k: "C", name: "C · 적용·검증", codes: ["P1", "#4"], c: "c" },
+  { k: "A", name: "A · 운전자 모사", desc: "사람마다, 상황마다 다른 운전 판단을 데이터로 재현하는 시뮬레이션 모델", codes: ["P2", "P3"], c: "a" },
+  { k: "B", name: "B · 의사결정", desc: "그 모델 위에서 자율주행차(차량 측)와 신호제어(인프라 측)의 결정을 학습", codes: ["#5", "#6"], c: "b" },
+  { k: "C", name: "C · 적용·검증", desc: "실제 주행·영상 데이터로 위험을 찾고 모사 결과를 검증", codes: ["P1", "#4"], c: "c" },
 ];
 const rpCode = (t) => (String(t || "").match(/^(P\d+|#\d+)/) || [])[1] || null;
 const rpStrip = (t) => String(t || "").replace(/^(P\d+|#\d+)\s*/, "");
-const rpPaperFor = (t) => { const c = rpCode(t); return c ? DATA.papers.find((p) => rpCode(p.title) === c) : null; };
+// research topics: plain names shown instead of the internal codes (P1, P2, #4 ...) used only for linking
+const RP_NAME = { P1: "충돌위험 분석", P2: "LLM 운전자 모델", P3: "주변 운전자 반응 예측", "#4": "VLM 사고영상 분석", "#5": "배출 고려 신호제어", "#6": "협력 주행제어" };
+const rpName = (x) => RP_NAME[x?.code] || "";
+const rpPaperFor = (x) => (x?.code ? DATA.papers.find((p) => p.code === x.code) : null);
 const rpIsSubmit = (p) => p.area === "연구" && /투고|제출/.test(p.title || "");
 const rpYears = () => [...new Set((DATA.plan || []).map((p) => p.year).filter(Boolean))].sort();
 const rpActive = () => { const ys = rpYears(); return ys.length ? ys[ys.length - 1] : new Date().getFullYear() + 1; };
@@ -26,7 +29,7 @@ function rpNowQ(y) {
 
 function rpItem(p) {
   const n = p.due ? dDays(p.due) : null, done = p.status === "완료";
-  const paper = rpPaperFor(p.title);
+  const paper = rpPaperFor(p);
   const late = !done && n !== null && n < 0;
   return `<li class="rp-it ${done ? "done" : ""}">
     <input type="checkbox" ${done ? "checked" : ""} data-pid="${p.id}" aria-label="${esc(p.title)} 완료">
@@ -44,7 +47,7 @@ function rpMonths(y) {
     const key = `${y}-${String(m + 1).padStart(2, "0")}`, xs = subs.filter((p) => p.due.slice(0, 7) === key);
     if (xs.length) filled++;
     done += xs.filter((p) => p.status === "완료").length;
-    return `<div class="rp-m ${xs.length ? "on" : "void"} ${key === nowKey ? "now" : ""} ${key < nowKey ? "past" : ""}"><b class="num">${m + 1}월</b>${xs.length ? xs.map((p) => `<span class="${p.status === "완료" ? "ok" : ""}" title="${esc(p.title)}">${esc(rpCode(p.title) || "")} ${esc(rpStrip(p.title).split(/[·(]/)[0].trim())}</span>`).join("") : '<span class="meta">빈 달</span>'}</div>`;
+    return `<div class="rp-m ${xs.length ? "on" : "void"} ${key === nowKey ? "now" : ""} ${key < nowKey ? "past" : ""}"><b class="num">${m + 1}월</b>${xs.length ? xs.map((p) => `<span class="${p.status === "완료" ? "ok" : ""}" title="${esc(p.title)}">${p.code ? `<i>${esc(rpName(p))}</i>` : ""}${esc((rpName(p) && p.title.startsWith(rpName(p)) ? p.title.slice(rpName(p).length) : p.title).split(/[:(]/)[0].trim())}</span>`).join("") : '<span class="meta">빈 달</span>'}</div>`;
   }).join("");
   return { html: `<div class="rp-ms">${cells}</div>`, filled, done, planned: subs.length };
 }
@@ -72,18 +75,19 @@ function renderMacro() {
 
   const stem = (s) => {
     const rows = s.codes.map((c) => {
-      const paper = PA.find((p) => rpCode(p.title) === c);
-      const items = PL.filter((p) => rpCode(p.title) === c);
+      const paper = PA.find((p) => p.code === c);
+      const items = PL.filter((p) => p.code === c);
       const open = items.filter((p) => p.status !== "완료" && p.due).sort((a, b) => parse(a.due) - parse(b.due))[0];
       const gate = items.find((p) => /gap/i.test(p.title));
-      const nm = paper ? rpStrip(paper.title) : (items[0] ? rpStrip(items[0].title).split(/[·]/)[0] : "박사 과정에서 시작");
-      return `<div class="st-row"><span class="st-code num">${esc(c)}</span><div class="st-tx"><b>${esc(nm)}</b><span>${open ? `다음: ${esc((rpStrip(open.title).split(" · ").slice(1).join(" · ")) || rpStrip(open.title))} · ~${md(open.due)}` : items.length ? "남은 기한 없음" : "Plan에 항목 없음"}</span></div><div class="st-pills">${gate ? `<span class="rp-br ${gate.status === "완료" ? "b-합격" : ""}">gap ${gate.status === "완료" ? "통과" : "판정 전"}</span>` : ""}${paper ? `<button class="rp-link" data-paper="${paper.id}"><span class="pill" style="--sc:var(--paper)">${esc(paper.stage || "–")}</span></button>` : ""}</div></div>`;
+      const nm = paper ? paper.title : (items[0] ? rpStrip(items[0].title).split(/[·:]/)[0] : (c === "#6" ? "자율주행차 협력 주행제어와 사람 참여 실험" : RP_NAME[c] || c));
+      const sum = paper?.summary || (c === "#6" ? "주변 운전자 반응 예측 결과를 받아 자율주행차 협력 주행제어를 설계하고, 사람이 참여하는 시뮬레이터 실험으로 검증한다. 박사 과정에서 시작한다." : "");
+      return `<div class="st-row"><div class="st-tx"><b>${esc(nm)}</b>${sum ? `<p class="st-sum">${esc(sum)}</p>` : ""}<span class="st-next">${open ? `다음 단계 · ${esc(open.title)} (~${md(open.due)})` : items.length ? "남은 기한 없음" : "2027 계획에는 아직 없음"}</span></div><div class="st-pills">${gate ? `<span class="rp-br ${gate.status === "완료" ? "b-합격" : ""}">gap ${gate.status === "완료" ? "통과" : "판정 전"}</span>` : ""}${paper ? `<button class="rp-link" data-paper="${paper.id}"><span class="pill" style="--sc:var(--paper)">${esc(paper.stage || "–")}</span></button>` : ""}</div></div>`;
     }).join("");
-    return `<div class="st st-${s.c}"><div class="st-h">${esc(s.name)}</div>${rows}</div>`;
+    return `<div class="st st-${s.c}"><div class="st-h">${esc(s.name)}</div><div class="st-d">${esc(s.desc)}</div>${rows}</div>`;
   };
 
   const shown = STAGES.filter((s) => !["재투고", "게재확정"].includes(s) || PA.some((p) => p.stage === s));
-  const pipe = `<div class="mp">${shown.map((s) => { const xs = PA.filter((p) => p.stage === s); return `<div class="mp-c ${xs.length ? "on" : ""}"><span class="mp-h">${STAGE_SHORT[s]} <b class="num">${xs.length}</b></span>${xs.map((p) => `<button class="mp-p" data-paper="${p.id}" title="${esc(p.title)}">${esc(rpCode(p.title) || p.title.slice(0, 10))}</button>`).join("")}</div>`; }).join("")}</div>`;
+  const pipe = `<div class="mp">${shown.map((s) => { const xs = PA.filter((p) => p.stage === s); return `<div class="mp-c ${xs.length ? "on" : ""}"><span class="mp-h">${STAGE_SHORT[s]} <b class="num">${xs.length}</b></span>${xs.map((p) => `<button class="mp-p" data-paper="${p.id}" title="${esc(p.title)}">${esc(rpName(p) || p.title.slice(0, 10))}</button>`).join("")}</div>`; }).join("")}</div>`;
 
   el.innerHTML = `
   <div class="card c-plan">
@@ -93,7 +97,7 @@ function renderMacro() {
     <div class="kpis k4">${kpis}</div>
   </div>
   <div class="card c-plan">
-    <div class="ch"><h2><span class="sq"></span>연구 줄기</h2><span class="meta">한 모사 모델(A)을 차량·인프라 의사결정(B)이 함께 쓰고, C에서 적용·검증</span></div>
+    <div class="ch"><h2><span class="sq"></span>연구 줄기</h2><span class="meta">하나의 운전자 모사 모델(A)을 차량·인프라 의사결정(B)이 함께 쓰고, 실제 데이터로 적용·검증(C)</span></div>
     <div class="sts">${RP_STEMS.map(stem).join("")}</div>
   </div>
   <div class="card c-plan">
@@ -147,10 +151,10 @@ function rpCycleBody(y, live) {
     <div class="ch"><h2><span class="sq"></span>${y} 계획</h2><span class="meta">Plan ${y} · ${PL.filter((p) => p.status === "완료").length}/${PL.length} 완료 · 투고 ${mo.done}/${mo.planned}</span></div>
     ${RP.retro ? (color || not ? `<div class="rp-one">${rpLine("나만의 색깔", color)}${not ? `<span class="sub">${rpLine("하지 않을 것", not)}</span>` : ""}</div>` : "") : '<div class="rp-one"><span class="meta">불러오는 중…</span></div>'}
     ${live ? `<div class="rp-wv">
-      <div class="w a"><b>A · 이질적 운전자 모사</b><span>P2 LLM 운전자 → P3 반응예측</span></div>
-      <div class="w b"><b>B1 · 차량 측 결정</b><span>#6② 협력 주행제어</span></div>
-      <div class="w b"><b>B2 · 인프라 측 결정</b><span>#5 IRL 신호제어</span></div>
-      <div class="w c"><b>C · 적용·검증</b><span>P1 충돌위험 · #4 VLM · #6③</span></div>
+      <div class="w a"><b>A · 운전자 모사</b><span>사람마다 다른 운전 판단을 LLM 운전자(P2)로 재현하고, 자율주행차 주변 반응 예측(P3)으로 넓힌다</span></div>
+      <div class="w b"><b>B1 · 차량 측 결정</b><span>예측된 반응을 받아 자율주행차의 협력 주행을 제어한다(#6②)</span></div>
+      <div class="w b"><b>B2 · 인프라 측 결정</b><span>CCTV로 만든 환경에서 배출을 고려한 신호제어를 역강화학습으로 배운다(#5)</span></div>
+      <div class="w c"><b>C · 적용·검증</b><span>주행기록 충돌위험 분석(P1)·사고 영상 분석(#4)·사람 참여 실험(#6③)</span></div>
     </div>` : ""}
     <div class="ch"><span class="meta">분기 보드</span>
       <div class="rp-f">${["공통", "합격", "불합격"].map((b) => `<button class="chip" data-br="${b}" aria-pressed="${RP.branches.has(b)}">${b}</button>`).join("")}<span class="sep"></span>${areas.map((a) => `<button class="chip" data-ar="${esc(a)}" aria-pressed="${RP.area === a}">${esc(a)}</button>`).join("")}</div></div>
@@ -223,19 +227,37 @@ document.addEventListener("change", async (e) => {
 new MutationObserver(() => { const s = $("[data-view='retro']"); if (s && !s.hidden && DATA) rpLoadRetro(); })
   .observe(document.querySelector("[data-view='retro']"), { attributes: true, attributeFilter: ["hidden"] });
 
-// ---------- planner overlay: plan deadlines as dots on the year grid (planner data untouched) ----------
+// ---------- planner overlay: plan deadlines as labeled badges on the planner grid (planner data untouched) ----------
+const RP_TINY = { P1: "충돌위험", P2: "LLM운전", P3: "반응예측", "#4": "VLM영상", "#5": "신호제어", "#6": "협력주행" };
+function rpShort(p) {
+  const t = p.title;
+  const kind = /TRB/i.test(t) ? "TRB" : /ITSC 2027/i.test(t) ? "ITSC" : /심사|리비전/.test(t) ? "리비전" : /투고|제출/.test(t) ? "투고" : /gap|공백/i.test(t) ? "gap" : /실험|구축|학습|라벨링/.test(t) ? "실험" : "";
+  if (p.code) return [RP_TINY[p.code] || p.code, kind];
+  return [t.split(/[ ·:(]/).filter(Boolean).slice(0, 2).join(" "), ""];
+}
 function rpMarkPlanner() {
   if (!DATA || !DATA.plan) return;
   const by = {};
-  for (const p of DATA.plan) if (p.due && p.status !== "완료") (by[p.due.slice(0, 10)] ||= []).push(p.title);
+  for (const p of DATA.plan) if (p.due && p.status !== "완료") (by[p.due.slice(0, 10)] ||= []).push(p);
   document.querySelectorAll("#planner [data-date]").forEach((c) => {
-    const xs = by[c.dataset.date];
-    if (!xs) { if (c.classList.contains("rp-due")) { c.classList.remove("rp-due"); c.querySelector(".rp-dot")?.remove(); } return; }
-    if (c.classList.contains("rp-due")) return;
-    c.classList.add("rp-due");
-    const dot = document.createElement("span"); dot.className = "rp-dot"; dot.title = "계획: " + xs.join(" · ");
-    c.appendChild(dot);
-    c.title = (c.title ? c.title + " · " : "") + "계획: " + xs.join(" · ");
+    const xs = by[c.dataset.date] || [];
+    const sig = xs.map((p) => p.id).join(",");
+    if ((c.dataset.rpSig || "") === sig) return;
+    c.dataset.rpSig = sig;
+    c.querySelector(".rp-due-b")?.remove();
+    c.classList.toggle("rp-due", !!xs.length);
+    if (!xs.length) return;
+    const sub = xs.some((p) => p.code && (rpIsSubmit(p) || /ITSC|TRB/i.test(p.title)));
+    c.classList.toggle("rp-sub", sub);
+    const b = document.createElement("span");
+    b.className = "rp-due-b" + (sub ? " sub" : "");
+    xs.sort((a, b) => (!!b.code - !!a.code) || (/투고|제출|ITSC|TRB/.test(b.title) - /투고|제출|ITSC|TRB/.test(a.title)));
+    const [nm, kd] = rpShort(xs[0]);
+    b.innerHTML = `<b>${esc(nm)}</b>${kd || xs.length > 1 ? `<small>${esc(kd)}${xs.length > 1 ? ` +${xs.length - 1}` : ""}</small>` : ""}`;
+    b.title = "계획: " + xs.map((p) => p.title).join(" · ");
+    c.appendChild(b);
+    if (!c.dataset.rpTitle) c.dataset.rpTitle = c.title || "";
+    c.title = (c.dataset.rpTitle ? c.dataset.rpTitle + " · " : "") + "계획: " + xs.map((p) => p.title).join(" · ");
   });
 }
 let rpRaf = 0;

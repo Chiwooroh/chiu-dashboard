@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
       L.queryAll(L.DB.Plan2027, { sorts: [{ property: "순서", direction: "ascending" }] }).catch(() => []),
     ]);
     const PL = plans.map(L.flat).map((x) => ({
-      id: x.id, url: x.url, title: x["할 일"], q: x["분기"], area: x["영역"], branch: x["갈래"],
+      id: x.id, url: x.url, code: (String(x["할 일"]||"").match(/^(P\d+|#\d+)\s/)||[])[1]||null, title: String(x["할 일"]||"").replace(/^(P\d+|#\d+)\s+/, ""), q: x["분기"], area: x["영역"], branch: x["갈래"],
       status: x["상태"], due: d(x["기한"]), memo: x["메모"], order: x["순서"], year: x["연도"] || (x["기한"] ? +x["기한"].start.slice(0, 4) : null),
     }));
 
@@ -30,9 +30,9 @@ module.exports = async (req, res) => {
       people: p["협업자"] || [], papers: p["논문"] || [], milestones: p["세부일정"] || [],
     }));
     const PA = papers.map(L.flat).map((p) => ({
-      id: p.id, url: p.url, title: p.Title, stage: p["단계"], role: p["저자역할"], journal: p["타깃저널"], rank: p["등급"],
+      id: p.id, url: p.url, code: (String(p.Title||"").match(/^(P\d+|#\d+)\s/)||[])[1]||null, title: String(p.Title||"").replace(/^(P\d+|#\d+)\s+/, ""), stage: p["단계"], role: p["저자역할"], journal: p["타깃저널"], rank: p["등급"],
       progress: p["진행률"] || 0, due: d(p["마감"]), submitted: d(p["투고일"]), published: d(p["게재일"]),
-      coauthorsText: p["공저자"], corresponding: p["교신저자"], doi: p.DOI, memo: p["메모"],
+      coauthorsText: p["공저자"], corresponding: p["교신저자"], doi: p.DOI, memo: p["메모"], summary: p["요약"],
       people: p["공동연구자"] || [], projects: p["프로젝트"] || [], milestones: p["세부일정"] || [],
     }));
     const M = milestones.map(L.flat).map((m) => ({

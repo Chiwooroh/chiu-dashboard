@@ -180,6 +180,7 @@ function paperDetail(id) {
   const ms = DATA.milestones.filter((m) => m.papers.includes(id));
   const proj = p.projects.map((i) => PM.get(i)).filter(Boolean)[0];
   $("#paperDetail").innerHTML = `<div class="detail-h"><div><span class="meta">${esc([p.role, p.rank].filter(Boolean).join(" · ") || "논문")}</span><h2>${esc(p.title)}</h2></div><div class="row-actions" style="align-items:center"><span class="pill" style="--sc:var(--${p.stage === "리젝" ? "late" : "paper"})">${esc(p.stage || "–")}</span>${openLink(p.url)}</div></div>
+  ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ""}
   <div class="stepper" style="grid-template-columns:repeat(${steps.length},minmax(0,1fr))">${steps.map((s, i) => `<div class="step ${i < ci ? "on" : i === ci ? "cur" : ""}"><i></i><span>${STAGE_SHORT[s]}</span></div>`).join("")}</div>
   <div class="facts"><div class="fact"><span class="l">진행률</span><span class="v num">${pct(p.progress)}%</span></div><div class="fact"><span class="l">타깃</span><span class="v" title="${esc(p.journal || "")}">${esc(p.journal || "–")}</span></div><div class="fact"><span class="l">다음 마감</span><span class="v num">${p.due ? md(p.due) + " · " + ddayTxt(dDays(p.due)) : "–"}</span></div><div class="fact"><span class="l">프로젝트</span><span class="v">${esc(proj?.name || "–")}</span></div></div>
   <div><div class="sub-h">공동연구자</div>${peopleRow(p.people, (x) => x.org || x.relation)}${p.coauthorsText ? `<div class="meta" style="margin-top:6px">저자 메모: ${esc(p.coauthorsText)}</div>` : ""}</div>
