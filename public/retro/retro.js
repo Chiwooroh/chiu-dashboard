@@ -53,9 +53,15 @@ async function rpLoadRetro() {
   if (RP.retro || RP.loading) return;
   RP.loading = true;
   try { RP.retro = (await api("/api/retro")).retro; } catch (e) { RP.retro = []; $("#rpRetro").innerHTML = empty("회고를 불러오지 못했어요", esc(e.message)); RP.loading = false; return; }
-  RP.loading = false; $("#rpRetro").innerHTML = rpRetroHtml();
-  const one = RP.retro.find((r) => r.order === 101 || /한 문장으로 요약/.test(r.q || ""));
-  if (one && one.answer) $("#rpOne").textContent = one.answer;
+  RP.loading = false; $("#rpRetro").innerHTML = rpRetroHtml(); rpHeads();
+}
+// 2027 card shows the plan-side answers; the 2026 one-liner sits on the retro card.
+const rpAns = (n) => (RP.retro || []).find((r) => r.order === n)?.answer || "";
+function rpHeads() {
+  const color = rpAns(103), not = rpAns(604), y26 = rpAns(101), chg = rpAns(102);
+  const h = $("#rpOne"); if (h) h.innerHTML = RP.retro ? `<span class="lb">나만의 색깔</span>${esc(color || "–")}${not ? `<span class="sub"><span class="lb">하지 않을 것</span>${esc(not)}</span>` : ""}` : "불러오는 중…";
+  const r = $("#rpPast"); if (r) r.innerHTML = y26 ? `<span class="lb">2026 한 문장</span>${esc(y26)}${chg ? `<span class="sub"><span class="lb">가장 크게 달라진 것</span>${esc(chg)}</span>` : ""}` : "";
+  if (r) r.hidden = !y26;
 }
 
 function renderRetro() {
@@ -66,7 +72,7 @@ function renderRetro() {
   el.innerHTML = `
   <div class="card c-plan">
     <div class="ch"><h2><span class="sq"></span>${mo.y} 계획 · 연구 세계관</h2><span class="meta">Plan2027 ${done}/${total} 완료</span></div>
-    <div class="rp-one" id="rpOne">2026 회고 한 문장을 불러오는 중…</div>
+    <div class="rp-one" id="rpOne">불러오는 중…</div>
     <div class="rp-wv">
       <div class="w a"><b>A · 이질적 운전자 모사</b><span>P2 LLM 운전자 → P3 반응예측</span></div>
       <div class="w b"><b>B1 · 차량 측 결정</b><span>#6② 협력 주행제어</span></div>
@@ -86,9 +92,10 @@ function renderRetro() {
   </div>
   <div class="card c-life">
     <div class="ch"><h2><span class="sq"></span>2026 회고</h2><span class="meta">Notion Retro 원문</span></div>
+    <div class="rp-one past" id="rpPast" hidden></div>
     <div id="rpRetro">${rpRetroHtml()}</div>
   </div>`;
-  if (RP.retro) { const one = RP.retro.find((r) => r.order === 101 || /한 문장으로 요약/.test(r.q || "")); if (one && one.answer) $("#rpOne").textContent = one.answer; }
+  rpHeads();
   if (!$("[data-view='retro']").hidden) rpLoadRetro();
   rpMarkPlanner();
 }
